@@ -14,6 +14,11 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import seedData from "@/lib/seed/seed_data.json";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(value?: string | null): value is string {
+  return Boolean(value && UUID_REGEX.test(value));
+}
+
 interface SkillTrackContextType {
   profile: Profile | null;
   weeks: PlanWeek[];
@@ -24,6 +29,7 @@ interface SkillTrackContextType {
   activities: ActivityLogItem[];
   loading: boolean;
   saveStatus: "idle" | "saving" | "saved" | "error";
+  lastError: string | null;
   lastUpdated: string;
   isReadOnly: boolean;
   refreshData: () => Promise<void>;
@@ -69,6 +75,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   
   const [loading, setLoading] = useState<boolean>(!initialData);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [lastError, setLastError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toISOString());
 
   const supabase = createClient();
@@ -95,11 +102,33 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         .from("profiles")
         .select("*")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       if (profileData) {
         setProfile(profileData);
         setLastUpdated(profileData.updated_at || new Date().toISOString());
+      } else {
+        const fallbackName =
+          (user.user_metadata?.name as string) ||
+          user.email?.split("@")[0] ||
+          "Learner";
+        const { data: createdProfile } = await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: user.id,
+              name: fallbackName,
+              email: user.email || "",
+            },
+            { onConflict: "id" }
+          )
+          .select()
+          .maybeSingle();
+
+        if (createdProfile) {
+          setProfile(createdProfile);
+          setLastUpdated(createdProfile.updated_at || new Date().toISOString());
+        }
       }
 
       // Fetch Weeks with Days, Problems, Projects
@@ -583,10 +612,21 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   const addEvidence = async (item: Omit<EvidenceItem, "id" | "user_id" | "created_at" | "updated_at">) => {
     if (isReadOnly) return false;
     setSaveStatus("saving");
+    setLastError(null);
     const timestamp = new Date().toISOString();
     const tempId = `ev-${Date.now()}`;
+    const sanitizedSkillId = isUuid(item.skill_id) ? item.skill_id : null;
+    const sanitizedProjectId = isUuid(item.project_id) ? item.project_id : null;
+
     const newEv: EvidenceItem = {
       ...item,
+      skill_id: sanitizedSkillId,
+      project_id: sanitizedProjectId,
+      solution_approach: item.solution_approach ?? "",
+      code_snippet: item.code_snippet ?? "",
+      external_link: item.external_link ?? "",
+      screenshot_url: item.screenshot_url ?? "",
+      date: item.date || timestamp.split("T")[0],
       id: tempId,
       user_id: profile?.id || "demo-user",
       created_at: timestamp,
@@ -596,25 +636,49 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     setEvidence((prev) => [newEv, ...prev]);
 
     try {
-      if (profile?.id && !profile.id.startsWith("learner-")) {
-        const { data, error } = await supabase
+      const { data: { user } } = await supabase.auth.getUser();
+      const targetUserId = user?.id || (profile?.id && !profile.id.startsWith("learner-") ? profile.id : null);
+
+      if (targetUserId) {
+        const payload = {
+          user_id: targetUserId,
+          title: item.title,
+          problem_statement: item.problem_statement,
+          solution_approach: item.solution_approach ?? "",
+          code_snippet: item.code_snippet ?? "",
+          external_link: item.external_link ?? "",
+          skill_id: sanitizedSkillId,
+          week_number: item.week_number ?? null,
+          day_number: item.day_number ?? null,
+          project_id: sanitizedProjectId,
+          screenshot_url: item.screenshot_url ?? "",
+          date: item.date || timestamp.split("T")[0],
+        };
+
+        let { data, error } = await supabase
           .from("evidence")
-          .insert({
-            user_id: profile.id,
-            title: item.title,
-            problem_statement: item.problem_statement,
-            solution_approach: item.solution_approach,
-            code_snippet: item.code_snippet,
-            external_link: item.external_link,
-            skill_id: item.skill_id,
-            week_number: item.week_number,
-            day_number: item.day_number,
-            project_id: item.project_id,
-            screenshot_url: item.screenshot_url,
-            date: item.date,
-          })
+          .insert(payload)
           .select()
           .single();
+
+        if (error && (error.code === "23503" || error.message?.includes("profiles"))) {
+          // Ensure profile row exists, then retry once
+          await supabase.from("profiles").upsert(
+            {
+              id: targetUserId,
+              name: (user?.user_metadata?.name as string) || user?.email?.split("@")[0] || "Learner",
+              email: user?.email || "",
+            },
+            { onConflict: "id" }
+          );
+          const retry = await supabase
+            .from("evidence")
+            .insert(payload)
+            .select()
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
 
         if (error) throw error;
         if (data) {
@@ -624,8 +688,9 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to add evidence:", err);
+      setLastError(err?.message || "Failed to save evidence");
       setEvidence((prev) => prev.filter((e) => e.id !== tempId));
       setSaveStatus("error");
       return false;
@@ -791,6 +856,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         activities,
         loading,
         saveStatus,
+        lastError,
         lastUpdated,
         isReadOnly,
         refreshData: loadData,

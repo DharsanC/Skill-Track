@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 export default function EvidencePage() {
-  const { evidence, skills, addEvidence, deleteEvidence, isReadOnly } = useSkillTrack();
+  const { evidence, skills, addEvidence, deleteEvidence, isReadOnly, lastError } = useSkillTrack();
   const { success, error } = useToast();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -259,7 +259,7 @@ export default function EvidencePage() {
         onSave={async (newItem) => {
           const ok = await addEvidence(newItem);
           if (ok) success("Evidence saved to database", newItem.title);
-          else error("Failed to save evidence");
+          else error("Failed to save evidence", lastError || undefined);
         }}
       />
     </div>
