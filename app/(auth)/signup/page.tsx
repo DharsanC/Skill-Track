@@ -7,7 +7,7 @@ import { Compass, ArrowRight, Lock, Mail, User, AlertCircle, CheckCircle2 } from
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const [name, setName] = useState("");
@@ -23,6 +23,14 @@ export default function SignupPage() {
     e.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
+
+    if (!isSupabaseConfigured()) {
+      setErrorMsg(
+        "Supabase is not configured for this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel Environment Variables and redeploy."
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -37,14 +45,30 @@ export default function SignupPage() {
       });
 
       if (error) {
-        setErrorMsg(error.message);
+        if (error.message.toLowerCase().includes("database error saving new user")) {
+          setErrorMsg("Database trigger error in Supabase: Please run the quick fix in your Supabase SQL Editor (supabase/fix_signup_trigger.sql) to allow new accounts to register.");
+        } else if (error.message.toLowerCase().includes("failed to fetch")) {
+          setErrorMsg(
+            "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+          );
+        } else {
+          setErrorMsg(error.message);
+        }
       } else if (data.session) {
+        router.refresh();
         router.push("/dashboard");
       } else {
         setSuccessMsg("Account created! Check your email for confirmation or sign in directly.");
       }
     } catch (err: any) {
-      setErrorMsg(err.message || "An unexpected error occurred.");
+      const msg = err?.message || "An unexpected error occurred.";
+      if (msg.toLowerCase().includes("failed to fetch")) {
+        setErrorMsg(
+          "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+        );
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       setLoading(false);
     }

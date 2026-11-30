@@ -7,7 +7,7 @@ import { Compass, ArrowRight, Lock, Mail, AlertCircle, CheckCircle2 } from "luci
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -20,6 +20,14 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+
+    if (!isSupabaseConfigured()) {
+      setErrorMsg(
+        "Supabase is not configured for this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel Environment Variables and redeploy."
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -29,12 +37,26 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setErrorMsg(error.message);
+        if (error.message.toLowerCase().includes("failed to fetch")) {
+          setErrorMsg(
+            "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+          );
+        } else {
+          setErrorMsg(error.message);
+        }
       } else if (data.session) {
+        router.refresh();
         router.push("/dashboard");
       }
     } catch (err: any) {
-      setErrorMsg(err.message || "An unexpected error occurred.");
+      const msg = err?.message || "An unexpected error occurred.";
+      if (msg.toLowerCase().includes("failed to fetch")) {
+        setErrorMsg(
+          "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+        );
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       setLoading(false);
     }

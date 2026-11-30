@@ -255,7 +255,11 @@ CREATE TRIGGER tr_share_links_updated_at BEFORE UPDATE ON share_links FOR EACH R
 -- -------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION seed_user_plan(target_user_id uuid)
-RETURNS void AS $$
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
 DECLARE
   w RECORD;
   d RECORD;
@@ -267,30 +271,49 @@ BEGIN
   -- Insert Skills from template
   INSERT INTO skills (user_id, name, category, level, status, notes)
   SELECT target_user_id, name, category, level, 'In Progress', COALESCE(notes, '')
-  FROM template_skills;
+  FROM template_skills
+  ON CONFLICT DO NOTHING;
 
   -- Insert Weeks, Days, Problems, Projects
   FOR w IN SELECT * FROM template_weeks ORDER BY week_number LOOP
     INSERT INTO plan_weeks (user_id, week_number, title, weekly_goal, weekly_outcome)
     VALUES (target_user_id, w.week_number, w.title, w.weekly_goal, w.weekly_outcome)
+    ON CONFLICT (user_id, week_number) DO UPDATE SET
+      title = EXCLUDED.title,
+      weekly_goal = EXCLUDED.weekly_goal,
+      weekly_outcome = EXCLUDED.weekly_outcome
     RETURNING id INTO new_week_id;
+
+    IF new_week_id IS NULL THEN
+      SELECT id INTO new_week_id FROM plan_weeks WHERE user_id = target_user_id AND week_number = w.week_number;
+    END IF;
 
     -- Insert Projects for this week
     FOR proj IN SELECT * FROM template_projects WHERE week_number = w.week_number ORDER BY project_number LOOP
       INSERT INTO weekly_projects (user_id, week_id, week_number, project_number, title, description)
-      VALUES (target_user_id, new_week_id, w.week_number, proj.project_number, proj.title, proj.description);
+      VALUES (target_user_id, new_week_id, w.week_number, proj.project_number, proj.title, proj.description)
+      ON CONFLICT (user_id, week_number, project_number) DO NOTHING;
     END LOOP;
 
     -- Insert Days for this week
     FOR d IN SELECT * FROM template_days WHERE week_number = w.week_number ORDER BY day_number LOOP
       INSERT INTO plan_days (user_id, week_id, week_number, day_number, title, concepts, checklist)
       VALUES (target_user_id, new_week_id, w.week_number, d.day_number, d.title, d.concepts, d.checklist)
+      ON CONFLICT (user_id, week_number, day_number) DO UPDATE SET
+        title = EXCLUDED.title,
+        concepts = EXCLUDED.concepts,
+        checklist = EXCLUDED.checklist
       RETURNING id INTO new_day_id;
+
+      IF new_day_id IS NULL THEN
+        SELECT id INTO new_day_id FROM plan_days WHERE user_id = target_user_id AND week_number = w.week_number AND day_number = d.day_number;
+      END IF;
 
       -- Insert Problems for this day
       FOR p IN SELECT * FROM template_problems WHERE week_number = w.week_number AND day_number = d.day_number ORDER BY problem_number LOOP
         INSERT INTO problems (user_id, day_id, week_number, day_number, problem_number, title, scenario, complete_when)
-        VALUES (target_user_id, new_day_id, w.week_number, d.day_number, p.problem_number, p.title, p.scenario, p.complete_when);
+        VALUES (target_user_id, new_day_id, w.week_number, d.day_number, p.problem_number, p.title, p.scenario, p.complete_when)
+        ON CONFLICT (user_id, week_number, day_number, problem_number) DO NOTHING;
       END LOOP;
     END LOOP;
   END LOOP;
@@ -300,35 +323,51 @@ BEGIN
   VALUES (target_user_id, 'draft', '', '')
   ON CONFLICT (user_id) DO NOTHING;
 
-  -- Create initial default share token
+  -- Create initial default share token (using native gen_random_uuid)
   INSERT INTO share_links (user_id, token, is_revoked)
-  VALUES (target_user_id, encode(gen_random_bytes(16), 'hex'), false);
+  VALUES (target_user_id, replace(gen_random_uuid()::text, '-', ''), false)
+  ON CONFLICT (token) DO NOTHING;
 
   -- Log initial activity
   INSERT INTO activity_log (user_id, action_type, entity_type, description)
   VALUES (target_user_id, 'created', 'plan', 'Started 12-Week AI Engineer Learning Journey');
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- -------------------------------------------------------------------------
 -- 6. AUTH TRIGGER: Automatically handle new users
 -- -------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION handle_new_user()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
 BEGIN
+  -- Insert or update user profile
   INSERT INTO profiles (id, name, email, start_date)
   VALUES (
     NEW.id,
-    COALESCE(NEW.raw_user_meta_data->>'name', split_part(NEW.email, '@', 1)),
-    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'name', split_part(NEW.email, '@', 1), ''),
+    COALESCE(NEW.email, ''),
     CURRENT_DATE
-  );
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    name = CASE WHEN profiles.name = '' OR profiles.name IS NULL THEN EXCLUDED.name ELSE profiles.name END,
+    email = EXCLUDED.email;
 
-  PERFORM seed_user_plan(NEW.id);
+  -- Seed user curriculum safely within an exception block
+  -- This guarantees auth signup never fails if template data is empty or seeding encounters an error
+  BEGIN
+    PERFORM seed_user_plan(NEW.id);
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'seed_user_plan failed for user %: %', NEW.id, SQLERRM;
+  END;
+
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -340,7 +379,11 @@ CREATE TRIGGER on_auth_user_created
 -- -------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION get_shared_plan_data(share_token text)
-RETURNS jsonb AS $$
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
 DECLARE
   target_user_id uuid;
   result jsonb;
