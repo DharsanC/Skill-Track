@@ -41,6 +41,10 @@ export default function LoginPage() {
           setErrorMsg(
             "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
           );
+        } else if (error.message.toLowerCase().includes("email not confirmed")) {
+          setErrorMsg(
+            "This account was created before email confirmation was disabled. Confirm existing users in Supabase SQL Editor or disable 'Confirm email' in Supabase Auth → Providers → Email."
+          );
         } else {
           setErrorMsg(error.message);
         }

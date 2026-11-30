@@ -34,6 +34,44 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
+      const apiRes = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          name: name || email.split("@")[0],
+        }),
+      });
+
+      if (apiRes.status !== 501) {
+        const apiData = await apiRes.json();
+        if (!apiRes.ok) {
+          const errText = apiData?.error || "Failed to create account.";
+          if (errText.toLowerCase().includes("database error")) {
+            setErrorMsg("Database trigger error in Supabase: Please run the quick fix in your Supabase SQL Editor (supabase/fix_signup_trigger.sql) to allow new accounts to register.");
+          } else {
+            setErrorMsg(errText);
+          }
+          return;
+        }
+
+        // Immediately sign in without email confirmation
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (signInError) {
+          setErrorMsg(signInError.message);
+        } else if (signInData.session) {
+          router.refresh();
+          router.push("/dashboard");
+        }
+        return;
+      }
+
+      // Fallback when SUPABASE_SERVICE_ROLE_KEY is not set on server
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -58,7 +96,7 @@ export default function SignupPage() {
         router.refresh();
         router.push("/dashboard");
       } else {
-        setSuccessMsg("Account created! Check your email for confirmation or sign in directly.");
+        setSuccessMsg("Account created! Disable 'Confirm email' in Supabase Auth → Providers → Email to sign in immediately without confirmation.");
       }
     } catch (err: any) {
       const msg = err?.message || "An unexpected error occurred.";
