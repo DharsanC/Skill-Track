@@ -70,10 +70,10 @@ export default function DashboardPage() {
 
       <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
         {/* Welcome & Target Banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-r from-card via-card to-indigo-50/30 dark:to-indigo-950/20 p-6 sm:p-8 shadow-sm">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
             <div className="space-y-2 max-w-2xl">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="indigo" className="font-mono">
                   Week {currentWeek} • Day {currentDay}
                 </Badge>
@@ -90,7 +90,7 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link href="/calendar">
                 <Button className="shadow-sm">
                   Jump to Today <ArrowRight className="ml-2 h-4 w-4" />
@@ -113,7 +113,6 @@ export default function DashboardPage() {
             subtitle={`${completedDays} of ${totalDays} days`}
             progressValue={percentComplete}
             icon={TrendingUp}
-            colorClass="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/50"
           />
 
           <StatCard
@@ -122,7 +121,6 @@ export default function DashboardPage() {
             subtitle={`Target: Day ${dayTotal} of 84`}
             icon={CalendarDays}
             badge={`${Math.round((completedDays / 84) * 100)}%`}
-            colorClass="text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 border-blue-200/50"
           />
 
           <StatCard
@@ -130,7 +128,6 @@ export default function DashboardPage() {
             value={`W${currentWeek} : D${currentDay}`}
             subtitle="Based on start date"
             icon={Clock}
-            colorClass="text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200/50"
           />
 
           <StatCard
@@ -139,7 +136,6 @@ export default function DashboardPage() {
             subtitle={`${totalProblems - solvedProblems} remaining (144 total)`}
             icon={Code2}
             progressValue={(solvedProblems / totalProblems) * 100}
-            colorClass="text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/50 border-violet-200/50"
           />
 
           <StatCard
@@ -148,7 +144,6 @@ export default function DashboardPage() {
             subtitle={`${totalProjects} weekly tasks total`}
             icon={FolderGit2}
             badge={`${completedProjects}/36`}
-            colorClass="text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 border-amber-200/50"
           />
 
           <StatCard
@@ -156,7 +151,6 @@ export default function DashboardPage() {
             value={`${totalSkills}`}
             subtitle={`${proficientSkills} Proficient or above`}
             icon={Sparkles}
-            colorClass="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border-rose-200/50"
           />
         </div>
 
@@ -189,15 +183,15 @@ export default function DashboardPage() {
                       <Link
                         key={week.id || week.week_number}
                         href={`/calendar?week=${week.week_number}`}
-                        className={`group p-3.5 rounded-xl border transition-all text-left flex flex-col justify-between ${
+                        className={`group p-4 rounded-xl border transition-all duration-200 text-left flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                           isCurrent
-                            ? "border-primary/50 bg-primary/[0.03] shadow-sm"
-                            : "border-border/70 hover:border-border hover:bg-muted/40"
+                            ? "border-border-strong bg-surface-alt/50 shadow-sm"
+                            : "border-border hover:border-border-strong hover:bg-surface-alt/30"
                         }`}
                       >
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-semibold font-mono text-indigo-600 dark:text-indigo-400">
+                            <span className="text-xs font-semibold font-mono text-foreground">
                               Week {week.week_number.toString().padStart(2, "0")}
                             </span>
                             {isCurrent && (
@@ -206,7 +200,7 @@ export default function DashboardPage() {
                               </Badge>
                             )}
                           </div>
-                          <h4 className="text-xs font-medium text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                          <h4 className="text-xs font-semibold text-foreground line-clamp-1">
                             {week.title}
                           </h4>
                           <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
@@ -252,11 +246,11 @@ export default function DashboardPage() {
           {/* Right Column: Today's Action & Recent Activity */}
           <div className="space-y-6">
             {/* Today's Focus Card */}
-            <Card className="border-border/80 bg-gradient-to-b from-card to-muted/20">
+            <Card className="border-border bg-card">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                    <Zap className="h-4 w-4 text-amber-500" />
+                    <Zap className="h-4 w-4 text-foreground" />
                     Today&apos;s Checklist
                   </CardTitle>
                   <span className="text-[11px] font-mono text-muted-foreground">
@@ -265,7 +259,7 @@ export default function DashboardPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="p-3 rounded-lg bg-card border border-border text-xs space-y-1">
+                <div className="p-3 rounded-lg bg-surface-alt/50 border border-border text-xs space-y-1">
                   <span className="text-muted-foreground block text-[10px] uppercase font-mono tracking-wider">
                     Core Concepts
                   </span>
@@ -281,15 +275,15 @@ export default function DashboardPage() {
                   {(todayDayData?.problems || []).map((prob) => (
                     <div
                       key={prob.id}
-                      className="p-2.5 rounded-lg border border-border/80 bg-card text-xs flex items-center justify-between"
+                      className="p-2.5 rounded-lg border border-border bg-surface text-xs flex items-center justify-between"
                     >
                       <div className="flex items-center space-x-2 truncate">
                         <CheckCircle2
                           className={`h-4 w-4 shrink-0 ${
-                            prob.is_solved ? "text-emerald-500" : "text-muted-foreground/40"
+                            prob.is_solved ? "text-foreground" : "text-muted-foreground"
                           }`}
                         />
-                        <span className={`truncate ${prob.is_solved ? "line-through text-muted-foreground" : "font-medium"}`}>
+                        <span className={`truncate ${prob.is_solved ? "line-through text-muted-foreground" : "font-medium text-foreground"}`}>
                           {prob.title}
                         </span>
                       </div>
@@ -309,10 +303,10 @@ export default function DashboardPage() {
             </Card>
 
             {/* Recent Activity Feed */}
-            <Card className="border-border/80">
+            <Card className="border-border">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-indigo-500" />
+                  <Clock className="h-4 w-4 text-foreground" />
                   Recent Activity
                 </CardTitle>
               </CardHeader>
@@ -340,10 +334,10 @@ export default function DashboardPage() {
             </Card>
 
             {/* Persistence & Sync status */}
-            <div className="p-3 rounded-xl border border-border/60 bg-muted/30 text-xs flex items-center justify-between text-muted-foreground">
+            <div className="p-3 rounded-xl border border-border bg-surface-alt/50 text-xs flex items-center justify-between text-muted-foreground">
               <span>Database Sync</span>
-              <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse" />
+              <span className="font-mono text-[11px] text-foreground font-medium flex items-center">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary mr-1.5" />
                 Live RLS Active
               </span>
             </div>

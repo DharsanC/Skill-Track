@@ -108,7 +108,7 @@ export default function ProfilePage() {
         <Card className="border-border/80">
           <CardHeader className="pb-3">
             <div className="flex items-center space-x-3">
-              <div className="h-12 w-12 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-indigo-500/20">
+              <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-lg shadow-sm">
                 {name ? name.charAt(0).toUpperCase() : "A"}
               </div>
               <div>
@@ -197,11 +197,11 @@ export default function ProfilePage() {
         </Card>
 
         {/* Mentor Share Link Controls Card */}
-        <Card className="border-border/80 bg-gradient-to-br from-card via-card to-indigo-50/15 dark:to-indigo-950/20">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center space-x-3">
+                <div className="p-2.5 rounded-lg bg-surface-alt border border-border text-foreground">
                   <Share2 className="h-4 w-4" />
                 </div>
                 <div>
@@ -240,7 +240,7 @@ export default function ProfilePage() {
                 >
                   {hasCopied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 mr-1 text-emerald-500" /> Copied
+                      <Check className="h-3.5 w-3.5 mr-1" /> Copied
                     </>
                   ) : (
                     <>
@@ -252,24 +252,24 @@ export default function ProfilePage() {
             </div>
 
             {/* Link security note and status */}
-            <div className="p-3.5 rounded-xl bg-card border border-border/80 text-xs space-y-2">
+            <div className="p-3.5 rounded-xl bg-surface-alt/40 border border-border text-xs space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-indigo-500" /> Server-side Token Validation
+                  <ShieldCheck className="h-3.5 w-3.5 text-foreground" /> Server-side Token Validation
                 </span>
                 <span className="font-mono text-[11px]">
                   Created: {formatDate(shareLink?.created_at)}
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Mentors who visit this link do not need an account. They will see your entire 12-week roadmap, daily problem solutions, evidence, and project repositories in real-time read-only mode.
+                Mentors who visit this link do not need an account. They will see your entire 12-week roadmap, daily problem solutions, and project repositories in real-time read-only mode.
               </p>
             </div>
 
             {/* Link Actions */}
             {!isReadOnly && (
-              <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -283,11 +283,11 @@ export default function ProfilePage() {
 
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="destructive"
                     size="sm"
                     disabled={!shareLink || shareLink.is_revoked}
                     onClick={handleRevoke}
-                    className="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    className="text-xs"
                   >
                     <Ban className="h-3.5 w-3.5 mr-1.5" />
                     Revoke Access
@@ -299,7 +299,7 @@ export default function ProfilePage() {
                     href={shareUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                    className="text-xs text-foreground font-medium hover:underline inline-flex items-center gap-1"
                   >
                     Preview Mentor View <ExternalLink className="h-3 w-3" />
                   </a>

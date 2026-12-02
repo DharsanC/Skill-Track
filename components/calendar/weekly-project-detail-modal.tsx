@@ -91,10 +91,10 @@ export function WeeklyProjectDetailModal({
           {projects.map((proj) => (
             <div
               key={proj.id}
-              className={`rounded-xl border p-5 space-y-3 transition-all ${
+              className={`rounded-xl border p-5 space-y-3 transition-all duration-200 ${
                 proj.is_completed
-                  ? "bg-emerald-500/[0.03] border-emerald-500/30"
-                  : "bg-card border-border/80"
+                  ? "bg-surface-alt/40 border-border-strong"
+                  : "bg-card border-border"
               }`}
             >
               <div className="flex items-start justify-between gap-4">
@@ -102,21 +102,21 @@ export function WeeklyProjectDetailModal({
                   {!isReadOnly ? (
                     <button
                       onClick={() => handleToggleProject(proj)}
-                      className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors"
+                      className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors duration-200 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label="Toggle task completion"
                     >
                       {proj.is_completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        <CheckCircle2 className="h-5 w-5 text-foreground" />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground/40 hover:text-muted-foreground" />
+                        <Circle className="h-5 w-5 text-muted-foreground hover:text-foreground" />
                       )}
                     </button>
                   ) : (
                     <div className="mt-0.5">
                       {proj.is_completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        <CheckCircle2 className="h-5 w-5 text-foreground" />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground/40" />
+                        <Circle className="h-5 w-5 text-muted-foreground" />
                       )}
                     </div>
                   )}

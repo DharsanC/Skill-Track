@@ -58,8 +58,8 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
   if (!isValid) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-background">
-        <div className="max-w-md w-full text-center space-y-4 p-8 rounded-2xl border border-border bg-card shadow-lg">
-          <div className="h-12 w-12 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 mx-auto flex items-center justify-center">
+        <div className="max-w-md w-full text-center space-y-4 p-8 rounded-xl border border-border bg-card shadow-sm">
+          <div className="h-12 w-12 rounded-xl bg-surface-alt text-foreground border border-border mx-auto flex items-center justify-center">
             <Lock className="h-6 w-6" />
           </div>
           <h2 className="text-xl font-bold tracking-tight text-foreground">
@@ -82,7 +82,7 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
 
   return (
     <SkillTrackProvider initialData={initialData} isReadOnly={true}>
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-hidden">
         {/* Mentor Read-Only Notification Banner */}
         <ReadOnlyBanner learnerName={learnerName} />
 
@@ -90,7 +90,7 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
           {/* Desktop Sidebar with shareToken routes */}
           <Sidebar isReadOnly={true} shareToken={token} />
 
-          <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+          <div className="flex-1 flex flex-col min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
             <main className="flex-1 overflow-y-auto">
               {children}
             </main>

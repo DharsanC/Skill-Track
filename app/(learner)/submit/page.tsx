@@ -119,7 +119,7 @@ export default function SubmitPage() {
                 variant={submission?.status === "submitted" ? "outline" : "default"}
                 onClick={handleToggleSubmissionStatus}
                 size="sm"
-                className={submission?.status === "submitted" ? "" : "shadow-sm bg-indigo-600 hover:bg-indigo-700 text-white"}
+                className="shadow-sm"
               >
                 {submission?.status === "submitted" ? (
                   <>
@@ -147,11 +147,11 @@ export default function SubmitPage() {
                   {completedProjectsCount} / 36
                 </div>
               </div>
-              <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+              <CheckCircle2 className="h-6 w-6 text-foreground" />
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
@@ -161,31 +161,31 @@ export default function SubmitPage() {
                   {projectsWithRepos} / 36
                 </div>
               </div>
-              <Github className="h-6 w-6 text-indigo-500" />
+              <Github className="h-6 w-6 text-foreground" />
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
                 <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
                   Mentor Visibility
                 </span>
                 <div className="text-sm font-semibold text-foreground mt-1 flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> Real-time Link Synced
+                  <span className="h-2 w-2 rounded-full bg-primary" /> Real-time Link Synced
                 </div>
               </div>
-              <Globe className="h-6 w-6 text-blue-500" />
+              <Globe className="h-6 w-6 text-foreground" />
             </CardContent>
           </Card>
         </div>
 
         {/* Reflection Notes Textareas with Character Counters */}
-        <Card className="border-border/80">
+        <Card className="border-border">
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <FileText className="h-4 w-4 text-indigo-500" />
-              Strategic Notes on Chosen Skills & 12-Week Execution Plan
+              <FileText className="h-4 w-4 text-foreground" />
+              Strategic Notes on Chosen Skills &amp; 12-Week Execution Plan
             </CardTitle>
             <CardDescription>
               Summarize your technical choices, core focus areas, and time allocation across the curriculum.
@@ -256,7 +256,7 @@ export default function SubmitPage() {
               <div key={week.id} className="border border-border/70 rounded-xl p-4 bg-card/60 space-y-3">
                 <div className="flex items-center justify-between border-b border-border/50 pb-2">
                   <div className="flex items-center space-x-2">
-                    <span className="font-mono font-semibold text-xs text-indigo-600 dark:text-indigo-400">
+                    <span className="font-mono font-semibold text-xs text-foreground">
                       Week {week.week_number.toString().padStart(2, "0")}
                     </span>
                     <span className="text-xs font-semibold text-foreground">
@@ -272,10 +272,10 @@ export default function SubmitPage() {
                   {(week.projects || []).map((proj) => (
                     <div
                       key={proj.id}
-                      className={`p-3 rounded-lg border text-xs space-y-2 ${
+                      className={`p-3 rounded-lg border text-xs space-y-2 transition-colors duration-200 ${
                         proj.is_completed
-                          ? "bg-emerald-500/[0.02] border-emerald-500/20"
-                          : "bg-muted/20 border-border/60"
+                          ? "bg-surface-alt/40 border-border-strong"
+                          : "bg-surface-alt/20 border-border"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">

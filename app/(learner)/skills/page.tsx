@@ -107,8 +107,8 @@ export default function SkillsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-indigo-500" />
-              Skills & Competencies
+              <Sparkles className="h-5 w-5 text-foreground" />
+              Skills &amp; Competencies
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Curated from the 12-week roadmap. Add, edit, or customize skills to match your target role.
@@ -124,15 +124,15 @@ export default function SkillsPage() {
         </div>
 
         {/* Filters & Search Toolbar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-card p-3 rounded-2xl border border-border shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-3 sm:top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search skills by name or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 text-xs h-9"
+              className="pl-9 text-xs"
             />
           </div>
 
@@ -141,7 +141,7 @@ export default function SkillsPage() {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-xs text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -156,7 +156,7 @@ export default function SkillsPage() {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-xs text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
@@ -230,7 +230,7 @@ export default function SkillsPage() {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDeleteSkill(skill)}
-                          className="h-7 w-7 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground"
                           title="Delete Skill"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

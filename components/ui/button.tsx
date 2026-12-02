@@ -10,22 +10,29 @@ export interface ButtonProps
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", isLoading, children, disabled, ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none";
-    
+    const baseStyles =
+      "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 select-none";
+
     const variants = {
-      default: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.98]",
-      secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-      outline: "border border-border bg-card hover:bg-muted text-foreground hover:text-foreground",
-      ghost: "hover:bg-muted text-muted-foreground hover:text-foreground",
-      destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-      subtle: "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-950/70",
+      default:
+        "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover active:scale-[0.99]",
+      secondary:
+        "bg-surface-alt text-foreground border border-border shadow-sm hover:border-border-strong",
+      outline:
+        "border border-border bg-surface text-foreground hover:bg-surface-alt hover:border-border-strong",
+      ghost:
+        "text-muted-foreground hover:bg-surface-alt hover:text-foreground",
+      destructive:
+        "border border-border-strong bg-surface-alt text-foreground hover:bg-primary hover:text-primary-foreground",
+      subtle:
+        "bg-surface-alt/70 text-foreground hover:bg-surface-alt",
     };
 
     const sizes = {
-      default: "h-9 px-4 py-2",
-      sm: "h-8 rounded-md px-3 text-xs",
-      lg: "h-11 rounded-md px-8 text-base",
-      icon: "h-9 w-9",
+      default: "min-h-[44px] sm:min-h-0 sm:h-10 px-4 py-2",
+      sm: "min-h-[40px] sm:min-h-0 sm:h-8 rounded-lg px-3 text-xs",
+      lg: "h-11 rounded-lg px-6 text-base",
+      icon: "min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9",
     };
 
     return (

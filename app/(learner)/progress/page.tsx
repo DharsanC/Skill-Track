@@ -80,7 +80,7 @@ export default function ProgressPage() {
       <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
         {/* Top Summary Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
@@ -93,13 +93,13 @@ export default function ProgressPage() {
                   {completedDays} of 84 learning days
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50">
+              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
                 <TrendingUp className="h-6 w-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
@@ -112,13 +112,13 @@ export default function ProgressPage() {
                   Best streak: {maxStreak} days
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/50">
+              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
                 <Flame className="h-6 w-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
@@ -131,13 +131,13 @@ export default function ProgressPage() {
                   {Math.round((solvedProblems / totalProblems) * 100)}% accuracy rate
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 border border-violet-200/50">
+              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
                 <Code2 className="h-6 w-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className="border-border">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
                 <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
@@ -150,7 +150,7 @@ export default function ProgressPage() {
                   {totalProjects - completedProjects} deliverables left
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50">
+              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
                 <Award className="h-6 w-6" />
               </div>
             </CardContent>
@@ -158,12 +158,12 @@ export default function ProgressPage() {
         </div>
 
         {/* Completion Trajectory Chart (SVG) */}
-        <Card className="border-border/80">
+        <Card className="border-border">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-primary" />
+                  <BarChart3 className="h-4 w-4 text-foreground" />
                   12-Week Completion Trajectory
                 </CardTitle>
                 <CardDescription>
@@ -172,9 +172,9 @@ export default function ProgressPage() {
               </div>
               <div className="flex items-center space-x-3 text-xs">
                 <span className="flex items-center text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full bg-border mr-1.5" /> Target Pace
+                  <span className="h-2 w-2 rounded-full bg-border-strong mr-1.5" /> Target Pace
                 </span>
-                <span className="flex items-center text-primary font-medium">
+                <span className="flex items-center text-foreground font-medium">
                   <span className="h-2 w-2 rounded-full bg-primary mr-1.5" /> Your Progress
                 </span>
               </div>
@@ -185,8 +185,8 @@ export default function ProgressPage() {
               <svg className="w-full h-full" viewBox="0 0 600 220" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="progressGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -198,8 +198,7 @@ export default function ProgressPage() {
                     y1={y + 10}
                     x2="580"
                     y2={y + 10}
-                    stroke="currentColor"
-                    className="text-border/60"
+                    stroke="var(--border)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -242,7 +241,7 @@ export default function ProgressPage() {
                       <polyline
                         points={`40,210 ${points.join(" ")}`}
                         fill="none"
-                        stroke="#4f46e5"
+                        stroke="var(--accent)"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -255,7 +254,8 @@ export default function ProgressPage() {
                             cx={px}
                             cy={py}
                             r="3.5"
-                            className="fill-indigo-600 dark:fill-indigo-400 stroke-card"
+                            fill="var(--accent)"
+                            stroke="var(--bg-surface)"
                             strokeWidth="2"
                           />
                         );
@@ -329,7 +329,7 @@ export default function ProgressPage() {
         <Card className="border-border/80">
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-500" />
+              <Sparkles className="h-4 w-4 text-foreground" />
               Categorized Competency Progress
             </CardTitle>
             <CardDescription>

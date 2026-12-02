@@ -5,7 +5,6 @@ import {
   Profile,
   PlanWeek,
   Skill,
-  EvidenceItem,
   Submission,
   ShareLink,
   ActivityLogItem,
@@ -14,22 +13,15 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import seedData from "@/lib/seed/seed_data.json";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function isUuid(value?: string | null): value is string {
-  return Boolean(value && UUID_REGEX.test(value));
-}
-
 interface SkillTrackContextType {
   profile: Profile | null;
   weeks: PlanWeek[];
   skills: Skill[];
-  evidence: EvidenceItem[];
   submission: Submission | null;
   shareLink: ShareLink | null;
   activities: ActivityLogItem[];
   loading: boolean;
   saveStatus: "idle" | "saving" | "saved" | "error";
-  lastError: string | null;
   lastUpdated: string;
   isReadOnly: boolean;
   refreshData: () => Promise<void>;
@@ -40,8 +32,6 @@ interface SkillTrackContextType {
   addSkill: (skill: Omit<Skill, "id" | "user_id" | "created_at" | "updated_at">) => Promise<boolean>;
   updateSkill: (id: string, updates: Partial<Skill>) => Promise<boolean>;
   deleteSkill: (id: string) => Promise<boolean>;
-  addEvidence: (item: Omit<EvidenceItem, "id" | "user_id" | "created_at" | "updated_at">) => Promise<boolean>;
-  deleteEvidence: (id: string) => Promise<boolean>;
   updateSubmission: (updates: Partial<Submission>) => Promise<boolean>;
   updateProfile: (updates: Partial<Profile>) => Promise<boolean>;
   regenerateShareLink: () => Promise<string | null>;
@@ -56,7 +46,6 @@ interface ProviderProps {
     profile: Profile;
     weeks: PlanWeek[];
     skills: Skill[];
-    evidence: EvidenceItem[];
     submission: Submission;
     shareLink?: ShareLink | null;
     activities: ActivityLogItem[];
@@ -68,14 +57,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   const [profile, setProfile] = useState<Profile | null>(initialData?.profile || null);
   const [weeks, setWeeks] = useState<PlanWeek[]>(initialData?.weeks || []);
   const [skills, setSkills] = useState<Skill[]>(initialData?.skills || []);
-  const [evidence, setEvidence] = useState<EvidenceItem[]>(initialData?.evidence || []);
   const [submission, setSubmission] = useState<Submission | null>(initialData?.submission || null);
   const [shareLink, setShareLink] = useState<ShareLink | null>(initialData?.shareLink || null);
   const [activities, setActivities] = useState<ActivityLogItem[]>(initialData?.activities || []);
   
   const [loading, setLoading] = useState<boolean>(!initialData);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [lastError, setLastError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toISOString());
 
   const supabase = createClient();
@@ -166,15 +153,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         .order("category", { ascending: true });
 
       if (skillsData) setSkills(skillsData);
-
-      // Fetch Evidence
-      const { data: evidenceData } = await supabase
-        .from("evidence")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (evidenceData) setEvidence(evidenceData);
 
       // Fetch Submission
       const { data: subData } = await supabase
@@ -609,116 +587,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   };
 
-  const addEvidence = async (item: Omit<EvidenceItem, "id" | "user_id" | "created_at" | "updated_at">) => {
-    if (isReadOnly) return false;
-    setSaveStatus("saving");
-    setLastError(null);
-    const timestamp = new Date().toISOString();
-    const tempId = `ev-${Date.now()}`;
-    const sanitizedSkillId = isUuid(item.skill_id) ? item.skill_id : null;
-    const sanitizedProjectId = isUuid(item.project_id) ? item.project_id : null;
-
-    const newEv: EvidenceItem = {
-      ...item,
-      skill_id: sanitizedSkillId,
-      project_id: sanitizedProjectId,
-      solution_approach: item.solution_approach ?? "",
-      code_snippet: item.code_snippet ?? "",
-      external_link: item.external_link ?? "",
-      screenshot_url: item.screenshot_url ?? "",
-      date: item.date || timestamp.split("T")[0],
-      id: tempId,
-      user_id: profile?.id || "demo-user",
-      created_at: timestamp,
-      updated_at: timestamp,
-    };
-
-    setEvidence((prev) => [newEv, ...prev]);
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      const targetUserId = user?.id || (profile?.id && !profile.id.startsWith("learner-") ? profile.id : null);
-
-      if (targetUserId) {
-        const payload = {
-          user_id: targetUserId,
-          title: item.title,
-          problem_statement: item.problem_statement,
-          solution_approach: item.solution_approach ?? "",
-          code_snippet: item.code_snippet ?? "",
-          external_link: item.external_link ?? "",
-          skill_id: sanitizedSkillId,
-          week_number: item.week_number ?? null,
-          day_number: item.day_number ?? null,
-          project_id: sanitizedProjectId,
-          screenshot_url: item.screenshot_url ?? "",
-          date: item.date || timestamp.split("T")[0],
-        };
-
-        let { data, error } = await supabase
-          .from("evidence")
-          .insert(payload)
-          .select()
-          .single();
-
-        if (error && (error.code === "23503" || error.message?.includes("profiles"))) {
-          // Ensure profile row exists, then retry once
-          await supabase.from("profiles").upsert(
-            {
-              id: targetUserId,
-              name: (user?.user_metadata?.name as string) || user?.email?.split("@")[0] || "Learner",
-              email: user?.email || "",
-            },
-            { onConflict: "id" }
-          );
-          const retry = await supabase
-            .from("evidence")
-            .insert(payload)
-            .select()
-            .single();
-          data = retry.data;
-          error = retry.error;
-        }
-
-        if (error) throw error;
-        if (data) {
-          setEvidence((prev) => prev.map((e) => (e.id === tempId ? data : e)));
-        }
-      }
-      setLastUpdated(timestamp);
-      setSaveStatus("saved");
-      return true;
-    } catch (err: any) {
-      console.error("Failed to add evidence:", err);
-      setLastError(err?.message || "Failed to save evidence");
-      setEvidence((prev) => prev.filter((e) => e.id !== tempId));
-      setSaveStatus("error");
-      return false;
-    }
-  };
-
-  const deleteEvidence = async (id: string) => {
-    if (isReadOnly) return false;
-    setSaveStatus("saving");
-    const previous = [...evidence];
-    setEvidence((prev) => prev.filter((e) => e.id !== id));
-
-    try {
-      if (profile?.id && !profile.id.startsWith("learner-")) {
-        const { error } = await supabase.from("evidence").delete().eq("id", id);
-        if (error) throw error;
-      }
-      setLastUpdated(new Date().toISOString());
-      setSaveStatus("saved");
-      return true;
-    } catch (err) {
-      console.error("Failed to delete evidence:", err);
-      setEvidence(previous);
-      setSaveStatus("error");
-      return false;
-    }
-  };
-
   const updateSubmission = async (updates: Partial<Submission>) => {
     if (isReadOnly) return false;
     setSaveStatus("saving");
@@ -850,13 +718,11 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         profile,
         weeks,
         skills,
-        evidence,
         submission,
         shareLink,
         activities,
         loading,
         saveStatus,
-        lastError,
         lastUpdated,
         isReadOnly,
         refreshData: loadData,
@@ -867,8 +733,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         addSkill,
         updateSkill,
         deleteSkill,
-        addEvidence,
-        deleteEvidence,
         updateSubmission,
         updateProfile,
         regenerateShareLink,

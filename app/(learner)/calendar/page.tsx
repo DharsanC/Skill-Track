@@ -64,8 +64,8 @@ function CalendarContent() {
 
       <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
         {/* Week Selector Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-2 sm:p-3 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
             {weeks.map((w) => {
               const isSelected = w.week_number === selectedWeekNum;
               const daysCompleted = (w.days || []).filter((d) => d.is_completed).length;
@@ -73,15 +73,15 @@ function CalendarContent() {
                 <button
                   key={w.week_number}
                   onClick={() => setSelectedWeekNum(w.week_number)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 flex items-center space-x-1.5 ${
+                  className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     isSelected
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-indigo-500/20 font-semibold"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-primary text-primary-foreground shadow-sm font-semibold"
+                      : "text-muted-foreground hover:bg-surface-alt hover:text-foreground"
                   }`}
                 >
                   <span>Week {w.week_number}</span>
                   {daysCompleted === 7 && (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <CheckCircle2 className="h-3.5 w-3.5" />
                   )}
                 </button>
               );
@@ -116,11 +116,11 @@ function CalendarContent() {
         </div>
 
         {/* Selected Week Header & Goal Banner */}
-        <Card className="border-border/80 overflow-hidden bg-gradient-to-r from-card via-card to-indigo-50/20 dark:to-indigo-950/20">
+        <Card className="border-border overflow-hidden bg-card">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5 max-w-3xl">
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="indigo" className="font-mono text-xs">
                     Week {currentWeek.week_number.toString().padStart(2, "0")}
                   </Badge>
@@ -143,9 +143,9 @@ function CalendarContent() {
                 <div className="text-xs text-muted-foreground font-mono">
                   {completedDaysInWeek} / 7 days completed ({weekProgressPct}%)
                 </div>
-                <div className="w-36 h-2 bg-secondary/80 rounded-full overflow-hidden">
+                <div className="w-36 h-2 bg-surface-alt rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-primary transition-all duration-500 rounded-full"
+                    className="h-full bg-primary transition-all duration-300 rounded-full"
                     style={{ width: `${weekProgressPct}%` }}
                   />
                 </div>
@@ -155,7 +155,7 @@ function CalendarContent() {
                   onClick={() => setIsProjectModalOpen(true)}
                   className="mt-2 text-xs"
                 >
-                  <FolderGit2 className="h-3.5 w-3.5 mr-1.5 text-indigo-500" />
+                  <FolderGit2 className="h-3.5 w-3.5 mr-1.5" />
                   View Week Projects
                 </Button>
               </div>
@@ -174,15 +174,15 @@ function CalendarContent() {
               <Card
                 key={day.id}
                 onClick={() => setActiveDayModal(day)}
-                className={`cursor-pointer transition-all duration-200 hover:shadow-md hover:border-primary/50 flex flex-col justify-between ${
+                className={`cursor-pointer transition-all duration-200 hover:border-border-strong flex flex-col justify-between ${
                   day.is_completed
-                    ? "border-emerald-500/30 bg-emerald-500/[0.02]"
-                    : "border-border/80 bg-card"
+                    ? "border-border-strong bg-surface-alt/40"
+                    : "border-border bg-card"
                 }`}
               >
                 <CardHeader className="p-4 pb-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold font-mono text-indigo-600 dark:text-indigo-400">
+                    <span className="text-xs font-semibold font-mono text-foreground">
                       Day {day.day_number}
                     </span>
                     <Badge variant={day.is_completed ? "success" : "outline"} className="text-[10px] py-0 px-1.5">
@@ -201,7 +201,7 @@ function CalendarContent() {
                     </h4>
                   </div>
 
-                  <div className="space-y-1.5 pt-2 border-t border-border/50 text-[11px]">
+                  <div className="space-y-1.5 pt-2 border-t border-border text-[11px]">
                     <div className="flex items-center justify-between text-muted-foreground">
                       <span className="flex items-center">
                         <Code2 className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
@@ -226,12 +226,12 @@ function CalendarContent() {
           {/* Day 7 Card: Weekly Mini Tasks & Projects */}
           <Card
             onClick={() => setIsProjectModalOpen(true)}
-            className="cursor-pointer transition-all duration-200 hover:shadow-md hover:border-indigo-500/50 border-indigo-200/60 dark:border-indigo-900/60 bg-gradient-to-b from-card to-indigo-50/20 dark:to-indigo-950/20 flex flex-col justify-between"
+            className="cursor-pointer transition-all duration-200 hover:border-border-strong border-border bg-surface-alt/30 flex flex-col justify-between"
           >
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold font-mono text-indigo-600 dark:text-indigo-400 flex items-center">
-                  <Sparkles className="h-3.5 w-3.5 mr-1 text-indigo-500" />
+                <span className="text-xs font-semibold font-mono text-foreground flex items-center">
+                  <Sparkles className="h-3.5 w-3.5 mr-1" />
                   Day 7 Projects
                 </span>
                 <Badge variant="indigo" className="text-[10px] py-0 px-1.5">
@@ -257,8 +257,8 @@ function CalendarContent() {
                 </ul>
               </div>
 
-              <div className="pt-2 border-t border-border/50 flex items-center justify-between text-xs text-primary font-medium">
-                <span>View & Submit Tasks</span>
+              <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-foreground font-semibold">
+                <span>View &amp; Submit Tasks</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </div>
             </CardContent>

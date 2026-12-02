@@ -111,7 +111,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-sm text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -126,7 +126,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
             <select
               value={level}
               onChange={(e) => setLevel(e.target.value as SkillLevel)}
-              className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-sm text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {LEVELS.map((l) => (
                 <option key={l} value={l}>
@@ -145,10 +145,10 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
                 type="button"
                 key={st}
                 onClick={() => setStatus(st)}
-                className={`py-1.5 px-3 rounded-lg text-xs font-medium border text-center transition-all ${
+                className={`min-h-[44px] sm:min-h-0 py-2 px-3 rounded-lg text-xs font-medium border text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   status === st
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-primary text-primary-foreground border-primary font-semibold"
+                    : "border-border bg-surface text-muted-foreground hover:bg-surface-alt hover:text-foreground"
                 }`}
               >
                 {st}

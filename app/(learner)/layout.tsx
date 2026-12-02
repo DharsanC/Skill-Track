@@ -12,15 +12,13 @@ export default function LearnerLayout({
 }) {
   return (
     <SkillTrackProvider>
-      <div className="flex min-h-screen bg-background text-foreground">
+      <div className="flex min-h-screen bg-background text-foreground overflow-x-hidden">
         {/* Desktop Sidebar */}
         <Sidebar />
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
-          <main className="flex-1 overflow-y-auto">
-            {children}
-          </main>
+        <div className="flex-1 flex flex-col min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+          <main className="flex-1 overflow-y-auto">{children}</main>
         </div>
 
         {/* Mobile Bottom Navigation */}

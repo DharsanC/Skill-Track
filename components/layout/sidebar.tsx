@@ -8,7 +8,6 @@ import {
   CalendarDays,
   LineChart,
   Sparkles,
-  FileCheck2,
   Send,
   User,
   Compass,
@@ -29,7 +28,6 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
 
   const basePath = isReadOnly && shareToken ? `/share/${shareToken}` : "";
 
-  // Calculate quick badge indicators
   const totalDaysCompleted = weeks.reduce(
     (acc, w) => acc + (w.days || []).filter((d) => d.is_completed).length,
     0
@@ -59,11 +57,6 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       badge: skills.length > 0 ? `${skills.length}` : undefined,
     },
     {
-      title: "Evidence",
-      href: isReadOnly ? `${basePath}/evidence` : "/evidence",
-      icon: FileCheck2,
-    },
-    {
       title: "Submit",
       href: isReadOnly ? `${basePath}/submit` : "/submit",
       icon: Send,
@@ -77,18 +70,21 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
   ];
 
   return (
-    <aside className="hidden md:flex w-64 flex-col border-r border-border bg-card/60 backdrop-blur-xl h-screen sticky top-0 shrink-0">
+    <aside className="hidden md:flex w-64 flex-col border-r border-border bg-surface h-screen sticky top-0 shrink-0">
       {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-border/80">
-        <Link href={isReadOnly ? `${basePath}` : "/dashboard"} className="flex items-center space-x-2.5">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+      <div className="h-16 flex items-center px-6 border-b border-border">
+        <Link
+          href={isReadOnly ? `${basePath}` : "/dashboard"}
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="h-9 w-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
             <Compass className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-base font-bold tracking-tight text-foreground flex items-center">
+            <span className="text-base font-semibold tracking-tight text-foreground block leading-tight">
               Skill Track
             </span>
-            <span className="text-[10px] text-muted-foreground block -mt-1 font-mono uppercase tracking-wider">
+            <span className="text-[11px] text-muted-foreground block font-medium uppercase tracking-wider">
               AI Engineer Journey
             </span>
           </div>
@@ -96,9 +92,9 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-          Roadmap & Execution
+      <nav aria-label="Primary Navigation" className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <div className="px-3 pb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          Roadmap &amp; Execution
         </div>
         {navItems.map((item) => {
           const isActive = pathname === item.href;
@@ -109,16 +105,16 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
               key={item.href}
               href={item.href}
               className={cn(
-                "group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-all",
+                "group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-sm shadow-indigo-500/10"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-text-secondary hover:bg-surface-alt hover:text-foreground"
               )}
             >
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center gap-3">
                 <Icon
                   className={cn(
-                    "h-4 w-4 transition-colors",
+                    "h-4 w-4 transition-colors duration-200",
                     isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
                   )}
                 />
@@ -127,10 +123,10 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
               {item.badge && (
                 <span
                   className={cn(
-                    "text-[10px] font-mono rounded px-1.5 py-0.5 transition-colors",
+                    "text-[11px] font-mono rounded-md px-1.5 py-0.5 transition-colors duration-200",
                     isActive
-                      ? "bg-white/20 text-white font-medium"
-                      : "bg-muted text-muted-foreground group-hover:bg-card"
+                      ? "bg-surface-alt/20 text-primary-foreground border border-border/30 font-semibold"
+                      : "bg-surface-alt text-text-secondary"
                   )}
                 >
                   {item.badge}
@@ -141,16 +137,16 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
         })}
       </nav>
 
-      {/* Footer Info / Mode tag */}
-      <div className="p-4 border-t border-border/80">
-        <div className="rounded-lg bg-muted/40 p-3 border border-border/50">
+      {/* Footer Info */}
+      <div className="p-4 border-t border-border">
+        <div className="rounded-lg bg-surface-alt/60 p-3 border border-border">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-foreground">12-Week Roadmap</span>
-            <span className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded">
+            <span className="text-xs font-semibold text-foreground">12-Week Roadmap</span>
+            <span className="text-[11px] font-mono text-text-secondary font-medium bg-surface px-1.5 py-0.5 rounded border border-border">
               v1.0 Seed
             </span>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+          <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
             Verbatim curriculum extracted from official AI Engineer Plan.
           </p>
         </div>

@@ -19,17 +19,17 @@ export function ThemeToggle() {
 
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="icon"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       aria-label="Toggle theme"
-      className="text-muted-foreground hover:text-foreground"
+      className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-text-secondary hover:text-foreground"
     >
       {theme === "dark" ? (
-        <Sun className="h-4 w-4 transition-transform rotate-0 scale-100" />
+        <Sun className="h-4 w-4 transition-transform duration-200" />
       ) : (
-        <Moon className="h-4 w-4 transition-transform rotate-0 scale-100" />
+        <Moon className="h-4 w-4 transition-transform duration-200" />
       )}
     </Button>
   );
