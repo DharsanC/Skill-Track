@@ -12,7 +12,7 @@ export default function LearnerLayout({
 }) {
   return (
     <SkillTrackProvider>
-      <div className="flex min-h-screen bg-background text-foreground overflow-x-hidden">
+      <div className="flex min-h-screen bg-[var(--white)] text-[var(--black)] overflow-x-hidden">
         {/* Desktop Sidebar */}
         <Sidebar />
 

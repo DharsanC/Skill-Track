@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { Modal } from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,12 +9,10 @@ import { WeeklyProject } from "@/lib/types";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
 import {
-  FolderGit2,
   Github,
   Globe,
   CheckCircle2,
   Circle,
-  Sparkles,
   ExternalLink,
 } from "lucide-react";
 
@@ -72,76 +69,82 @@ export function WeeklyProjectDetailModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-3xl">
       <div className="space-y-6">
-        <div className="border-b border-border pb-4">
-          <div className="flex items-center space-x-2">
+        <div className="border-b-2 border-[var(--black)] pb-4 pr-10">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="indigo" className="font-mono">
               Week {weekNumber} Synthesis
             </Badge>
-            <span className="text-xs text-muted-foreground">Day 7 Hands-on Tasks</span>
+            <span className="text-[13px] font-medium text-[var(--black)]">
+              Day 7 Hands-on Tasks
+            </span>
           </div>
-          <h2 className="text-lg font-bold tracking-tight text-foreground mt-1">
-            {weekTitle} — Mini Tasks & Projects
+          <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] mt-2">
+            {weekTitle} — Mini Tasks &amp; Projects
           </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Complete the three mini tasks/projects listed for this week. Keep each task strictly within this week&apos;s concepts.
+          <p className="text-[14px] leading-[1.6] text-[var(--black)] mt-2 max-w-[65ch]">
+            Complete the three mini tasks listed for this week. Keep each task within this week&apos;s concepts.
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           {projects.map((proj) => (
             <div
               key={proj.id}
-              className={`rounded-xl border p-5 space-y-3 transition-all duration-200 ${
+              className={`rounded-lg p-6 space-y-4 transition-colors duration-150 ${
                 proj.is_completed
-                  ? "bg-surface-alt/40 border-border-strong"
-                  : "bg-card border-border"
+                  ? "border-2 border-[var(--black)] bg-[var(--white)]"
+                  : "border border-[var(--black)] bg-[var(--white)]"
               }`}
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start space-x-3">
+                <div className="flex items-start gap-3">
                   {!isReadOnly ? (
                     <button
                       onClick={() => handleToggleProject(proj)}
-                      className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors duration-200 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 flex items-center justify-center rounded-lg text-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
                       aria-label="Toggle task completion"
                     >
                       {proj.is_completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-foreground" />
+                        <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+                        <Circle className="h-5 w-5" strokeWidth={1.75} />
                       )}
                     </button>
                   ) : (
                     <div className="mt-0.5">
                       {proj.is_completed ? (
-                        <CheckCircle2 className="h-5 w-5 text-foreground" />
+                        <CheckCircle2 className="h-5 w-5 text-[var(--black)]" strokeWidth={2} />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground" />
+                        <Circle className="h-5 w-5 text-[var(--black)]" strokeWidth={1.75} />
                       )}
                     </div>
                   )}
 
                   <div>
-                    <h3 className="text-sm font-semibold text-foreground">
+                    <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
                       {proj.title}
                     </h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      <strong className="text-foreground font-medium">What to build:</strong>{" "}
-                      {proj.description}
+                    <p className="text-[14px] leading-[1.6] text-[var(--black)] mt-2 max-w-[65ch]">
+                      <strong className="font-bold">What to build:</strong> {proj.description}
                     </p>
                   </div>
                 </div>
 
-                <Badge variant={proj.is_completed ? "success" : "outline"} className="shrink-0 text-xs">
-                  {proj.is_completed ? "Completed" : "In Progress"}
-                </Badge>
+                <div className="flex items-center gap-2 shrink-0">
+                  {savingId === proj.id && (
+                    <span className="text-[12px] font-semibold">Saving...</span>
+                  )}
+                  <Badge variant={proj.is_completed ? "success" : "outline"}>
+                    {proj.is_completed ? "Completed" : "In Progress"}
+                  </Badge>
+                </div>
               </div>
 
               {/* GitHub & Deployed URLs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-muted-foreground flex items-center">
-                    <Github className="h-3 w-3 mr-1 text-muted-foreground" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--black)] flex items-center mb-2">
+                    <Github className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
                     GitHub Repo URL
                   </label>
                   {isReadOnly ? (
@@ -150,12 +153,12 @@ export function WeeklyProjectDetailModal({
                         href={proj.github_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-primary hover:underline flex items-center truncate"
+                        className="text-[14px] font-medium text-[var(--black)] underline inline-flex items-center break-all"
                       >
-                        {proj.github_url} <ExternalLink className="h-3 w-3 ml-1 shrink-0" />
+                        {proj.github_url} <ExternalLink className="h-3.5 w-3.5 ml-1.5 shrink-0" strokeWidth={1.75} />
                       </a>
                     ) : (
-                      <span className="text-xs text-muted-foreground">None provided</span>
+                      <span className="text-[14px] text-[var(--black)]">None provided</span>
                     )
                   ) : (
                     <Input
@@ -163,14 +166,13 @@ export function WeeklyProjectDetailModal({
                       placeholder="https://github.com/..."
                       defaultValue={proj.github_url}
                       onBlur={(e) => handleFieldChange(proj, "github_url", e.target.value)}
-                      className="text-xs h-8"
                     />
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-muted-foreground flex items-center">
-                    <Globe className="h-3 w-3 mr-1 text-muted-foreground" />
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--black)] flex items-center mb-2">
+                    <Globe className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
                     Deployed Demo / Notebook Link
                   </label>
                   {isReadOnly ? (
@@ -179,12 +181,12 @@ export function WeeklyProjectDetailModal({
                         href={proj.deployed_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-primary hover:underline flex items-center truncate"
+                        className="text-[14px] font-medium text-[var(--black)] underline inline-flex items-center break-all"
                       >
-                        {proj.deployed_url} <ExternalLink className="h-3 w-3 ml-1 shrink-0" />
+                        {proj.deployed_url} <ExternalLink className="h-3.5 w-3.5 ml-1.5 shrink-0" strokeWidth={1.75} />
                       </a>
                     ) : (
-                      <span className="text-xs text-muted-foreground">None provided</span>
+                      <span className="text-[14px] text-[var(--black)]">None provided</span>
                     )
                   ) : (
                     <Input
@@ -192,31 +194,29 @@ export function WeeklyProjectDetailModal({
                       placeholder="https://colab.research... or live url"
                       defaultValue={proj.deployed_url}
                       onBlur={(e) => handleFieldChange(proj, "deployed_url", e.target.value)}
-                      className="text-xs h-8"
                     />
                   )}
                 </div>
               </div>
 
               {/* Project Notes */}
-              <div className="space-y-1 pt-1">
-                <label className="text-[11px] font-medium text-muted-foreground">
+              <div>
+                <label className="block text-[13px] font-semibold text-[var(--black)] mb-2">
                   Task Execution Notes
                 </label>
                 {isReadOnly ? (
                   proj.notes ? (
-                    <p className="text-xs text-foreground bg-muted/30 p-2 rounded-lg border border-border/50">
+                    <p className="text-[14px] leading-[1.6] text-[var(--black)] p-4 rounded-lg border border-[var(--black)]">
                       {proj.notes}
                     </p>
                   ) : (
-                    <span className="text-xs text-muted-foreground block">No notes entered.</span>
+                    <span className="text-[14px] text-[var(--black)] block">No notes entered.</span>
                   )
                 ) : (
                   <Textarea
                     placeholder="Key implementation details, architecture or testing notes..."
                     defaultValue={proj.notes}
                     onBlur={(e) => handleFieldChange(proj, "notes", e.target.value)}
-                    className="text-xs min-h-[60px]"
                   />
                 )}
               </div>

@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAuthRoute = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/signup");
+  const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
   const isShareRoute = request.nextUrl.pathname.startsWith("/share");
   const isApiRoute = request.nextUrl.pathname.startsWith("/api");
   const isStatic = request.nextUrl.pathname.startsWith("/_next") || request.nextUrl.pathname.includes(".");

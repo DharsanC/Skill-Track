@@ -63,31 +63,32 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast: addToast, success, error }}>
       {children}
-      <div className="fixed bottom-20 md:bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col space-y-2 pointer-events-none sm:max-w-sm sm:w-full">
+      <div className="fixed bottom-24 md:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col space-y-2 pointer-events-none sm:max-w-sm sm:w-full">
         {toasts.map((t) => (
           <div
             key={t.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-start p-4 rounded-xl shadow-lg border bg-surface text-foreground text-sm transition-all duration-200",
-              t.type === "error" ? "border-border-strong" : "border-border"
+              "pointer-events-auto flex items-start p-4 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] text-[14px] leading-[1.4] transition-all duration-150"
             )}
           >
-            <div className="mr-3 mt-0.5 shrink-0 text-foreground">
-              {t.type === "success" && <CheckCircle2 className="h-4 w-4" />}
-              {t.type === "error" && <AlertCircle className="h-4 w-4" />}
-              {t.type === "info" && <Info className="h-4 w-4 text-muted-foreground" />}
+            <div className="mr-3 mt-0.5 shrink-0 text-[var(--black)]">
+              {t.type === "success" && <CheckCircle2 className="h-4 w-4" strokeWidth={2} />}
+              {t.type === "error" && <AlertCircle className="h-4 w-4" strokeWidth={2} />}
+              {t.type === "info" && <Info className="h-4 w-4" strokeWidth={2} />}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-xs sm:text-sm text-foreground">{t.title}</div>
-              {t.message && <div className="text-xs text-muted-foreground mt-0.5">{t.message}</div>}
+              <div className="font-bold text-[14px] text-[var(--black)]">{t.title}</div>
+              {t.message && (
+                <div className="text-[13px] text-[var(--black)] mt-1 leading-[1.4]">{t.message}</div>
+              )}
             </div>
             <button
               onClick={() => removeToast(t.id)}
               aria-label="Dismiss notification"
-              className="ml-2 text-muted-foreground hover:text-foreground p-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="ml-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-transparent hover:border-[var(--black)] text-[var(--black)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </div>
         ))}

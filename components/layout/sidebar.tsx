@@ -18,7 +18,7 @@ import { useSkillTrack } from "@/lib/context/skill-track-context";
 interface NavItem {
   title: string;
   href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: string;
 }
 
@@ -43,7 +43,7 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       title: "Calendar",
       href: isReadOnly ? `${basePath}/calendar` : "/calendar",
       icon: CalendarDays,
-      badge: `${totalDaysCompleted}/84`,
+      badge: weeks.length > 0 ? `${totalDaysCompleted}/84` : undefined,
     },
     {
       title: "Progress",
@@ -60,7 +60,7 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       title: "Submit",
       href: isReadOnly ? `${basePath}/submit` : "/submit",
       icon: Send,
-      badge: submission?.status === "submitted" ? "Done" : "Draft",
+      badge: submission ? (submission.status === "submitted" ? "Done" : "Draft") : undefined,
     },
     {
       title: "Profile",
@@ -70,31 +70,31 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
   ];
 
   return (
-    <aside className="hidden md:flex w-64 flex-col border-r border-border bg-surface h-screen sticky top-0 shrink-0">
+    <aside className="hidden md:flex w-64 flex-col border-r-2 border-[var(--black)] bg-[var(--white)] h-screen sticky top-0 shrink-0">
       {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-border">
+      <div className="h-16 flex items-center px-6 border-b border-[var(--black)]">
         <Link
           href={isReadOnly ? `${basePath}` : "/dashboard"}
-          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
         >
-          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-            <TrendingUp className="h-4 w-4" />
+          <div className="h-8 w-8 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center shrink-0">
+            <TrendingUp className="h-4 w-4" strokeWidth={2} />
           </div>
           <div>
-            <span className="text-base font-semibold tracking-tight text-foreground block leading-tight">
+            <span className="text-[16px] font-bold tracking-tight text-[var(--black)] block leading-[1.2]">
               Skill Track
             </span>
-            <span className="text-[11px] text-muted-foreground block font-medium uppercase tracking-wider">
-              AI Engineer Journey
+            <span className="text-[12px] text-[var(--black)] block font-medium leading-[1.4]">
+              12-Week AI Plan
             </span>
           </div>
         </Link>
       </div>
 
       {/* Navigation Links */}
-      <nav aria-label="Primary Navigation" className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
-        <div className="px-3 pb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-          Roadmap &amp; Execution
+      <nav aria-label="Primary Navigation" className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+        <div className="px-3 pb-2 text-[12px] font-bold text-[var(--black)] uppercase tracking-wider leading-[1.4]">
+          Sections
         </div>
         {navItems.map((item) => {
           const isActive = pathname === item.href;
@@ -104,29 +104,25 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "group flex items-center justify-between rounded-lg px-3 min-h-[44px] text-[14px] leading-[1.4] transition-all duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]",
                 isActive
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-text-secondary hover:bg-surface-alt hover:text-foreground"
+                  ? "bg-[var(--black)] text-[var(--white)] font-semibold border border-[var(--black)]"
+                  : "bg-[var(--white)] text-[var(--black)] font-medium border border-transparent hover:border-[var(--black)] hover:underline"
               )}
             >
               <div className="flex items-center gap-3">
-                <Icon
-                  className={cn(
-                    "h-4 w-4 transition-colors duration-200",
-                    isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
-                  )}
-                />
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 <span>{item.title}</span>
               </div>
               {item.badge && (
                 <span
                   className={cn(
-                    "text-[11px] font-mono rounded-md px-1.5 py-0.5 transition-colors duration-200",
+                    "text-[12px] font-mono rounded-lg px-2 py-0.5 border",
                     isActive
-                      ? "bg-surface-alt/20 text-primary-foreground border border-border/30 font-semibold"
-                      : "bg-surface-alt text-text-secondary"
+                      ? "bg-[var(--white)] text-[var(--black)] border-[var(--white)] font-semibold"
+                      : "bg-[var(--white)] text-[var(--black)] border-[var(--black)]"
                   )}
                 >
                   {item.badge}
@@ -137,17 +133,19 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
         })}
       </nav>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t border-border">
-        <div className="rounded-lg bg-surface-alt/60 p-3 border border-border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground">12-Week Roadmap</span>
-            <span className="text-[11px] font-mono text-text-secondary font-medium bg-surface px-1.5 py-0.5 rounded border border-border">
-              v1.0 Seed
+      {/* Footer */}
+      <div className="p-4 border-t border-[var(--black)]">
+        <div className="rounded-lg bg-[var(--white)] p-4 border border-[var(--black)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[14px] font-semibold text-[var(--black)] leading-[1.4]">
+              12-Week Roadmap
+            </span>
+            <span className="text-[12px] font-mono font-semibold text-[var(--black)] border border-[var(--black)] px-2 py-0.5 rounded-lg">
+              v1.0
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-2">
-            Verbatim curriculum extracted from official AI Engineer Plan.
+          <p className="text-[12px] text-[var(--black)] mt-2 leading-[1.4]">
+            Structured daily execution and project tracking.
           </p>
         </div>
       </div>

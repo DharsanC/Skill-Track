@@ -11,7 +11,6 @@ import {
   WeeklyProject,
 } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
-import seedData from "@/lib/seed/seed_data.json";
 
 interface SkillTrackContextType {
   profile: Profile | null;
@@ -78,8 +77,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
-        // Fallback demo user for local development if not logged in
-        initializeLocalDemoState();
+        setProfile(null);
+        setWeeks([]);
+        setSkills([]);
+        setSubmission(null);
+        setShareLink(null);
+        setActivities([]);
         setLoading(false);
         return;
       }
@@ -141,8 +144,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         }));
         setWeeks(sortedWeeks);
       } else {
-        // If user has no plan seeded in database yet, initialize from seed data
-        initializeLocalDemoState(user.id, user.email);
+        setWeeks([]);
       }
 
       // Fetch Skills
@@ -186,136 +188,10 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
     } catch (err) {
       console.error("Error loading Skill Track data:", err);
-      initializeLocalDemoState();
     } finally {
       setLoading(false);
     }
   }, [supabase, isReadOnly, initialData]);
-
-  function initializeLocalDemoState(userId = "learner-user-id", email = "learner@example.com") {
-    const demoProfile: Profile = {
-      id: userId,
-      name: "Alex Vance",
-      email: email,
-      goal: "AI Engineer",
-      start_date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      mentor_name: "Dr. Sarah Chen",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    setProfile(demoProfile);
-
-    // Map seed weeks into interactive user plan structure
-    const mappedWeeks: PlanWeek[] = seedData.weeks.map((w: any) => ({
-      id: `w-${w.week_number}`,
-      user_id: userId,
-      week_number: w.week_number,
-      title: w.title,
-      weekly_goal: w.weekly_goal,
-      weekly_outcome: w.weekly_outcome,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      days: w.days.map((d: any) => ({
-        id: `d-${w.week_number}-${d.day_number}`,
-        user_id: userId,
-        week_id: `w-${w.week_number}`,
-        week_number: w.week_number,
-        day_number: d.day_number,
-        title: d.title,
-        concepts: d.concepts,
-        checklist: d.checklist || [],
-        notes: "",
-        is_completed: w.week_number === 1 && d.day_number <= 4, // sample completed for demonstration
-        completed_at: w.week_number === 1 && d.day_number <= 4 ? new Date().toISOString() : null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        problems: (d.problems || []).map((p: any) => ({
-          id: `p-${w.week_number}-${d.day_number}-${p.problem_number}`,
-          user_id: userId,
-          day_id: `d-${w.week_number}-${d.day_number}`,
-          week_number: w.week_number,
-          day_number: d.day_number,
-          problem_number: p.problem_number,
-          title: p.title,
-          scenario: p.scenario,
-          complete_when: p.complete_when,
-          is_solved: w.week_number === 1 && d.day_number <= 4,
-          solution_notes: w.week_number === 1 && d.day_number <= 4 ? "Implemented solution and tested edge cases." : "",
-          solved_at: w.week_number === 1 && d.day_number <= 4 ? new Date().toISOString() : null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }))
-      })),
-      projects: w.projects.map((pr: any) => ({
-        id: `proj-${w.week_number}-${pr.project_number}`,
-        user_id: userId,
-        week_id: `w-${w.week_number}`,
-        week_number: w.week_number,
-        project_number: pr.project_number,
-        title: pr.title,
-        description: pr.description,
-        is_completed: false,
-        github_url: "",
-        deployed_url: "",
-        notes: "",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }))
-    }));
-    setWeeks(mappedWeeks);
-
-    // Map seed skills
-    const mappedSkills: Skill[] = seedData.skills.map((s: any, idx: number) => ({
-      id: `skill-${idx + 1}`,
-      user_id: userId,
-      name: s.name,
-      category: s.category,
-      level: s.level as any,
-      status: idx < 3 ? "Completed" : idx < 7 ? "In Progress" : "Not Started",
-      notes: s.notes || "",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    }));
-    setSkills(mappedSkills);
-
-    setSubmission({
-      id: "sub-1",
-      user_id: userId,
-      status: "draft",
-      chosen_skills_note: "Focusing heavily on Python, Math foundations, PyTorch, and RAG pipelines.",
-      plan_note: "Targeting 20 hours per week with daily hands-on implementation.",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-
-    setShareLink({
-      id: "link-1",
-      user_id: userId,
-      token: "demo-share-token-12345",
-      is_revoked: false,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-
-    setActivities([
-      {
-        id: "act-1",
-        user_id: userId,
-        action_type: "completed",
-        entity_type: "problem",
-        description: "Solved 'Shift Attendance Counter' (Week 1 Day 4)",
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: "act-2",
-        user_id: userId,
-        action_type: "completed",
-        entity_type: "day",
-        description: "Marked Day 3: Conditions and Decisions completed",
-        created_at: new Date(Date.now() - 86400000).toISOString(),
-      }
-    ]);
-  }
 
   useEffect(() => {
     loadData();

@@ -7,18 +7,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps) {
   const variants = {
-    default: "bg-surface-alt text-foreground border-border",
-    secondary: "bg-surface-alt text-text-secondary border-transparent",
-    outline: "bg-transparent text-muted-foreground border-border",
-    success: "bg-primary text-primary-foreground border-primary font-semibold",
-    warning: "bg-surface-alt text-foreground border-border-strong border-dashed",
-    indigo: "bg-surface-alt text-foreground border-border-strong font-semibold",
+    default: "bg-[var(--white)] text-[var(--black)] border border-[var(--black)] font-medium",
+    secondary: "bg-[var(--white)] text-[var(--black)] border border-[var(--black)] font-medium",
+    outline: "bg-[var(--white)] text-[var(--black)] border border-dashed border-[var(--black)] font-medium",
+    success: "bg-[var(--black)] text-[var(--white)] border border-[var(--black)] font-semibold",
+    warning: "bg-[var(--white)] text-[var(--black)] border-2 border-dashed border-[var(--black)] font-semibold",
+    indigo: "bg-[var(--black)] text-[var(--white)] border border-[var(--black)] font-semibold",
   };
 
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium transition-colors duration-200",
+        "inline-flex items-center rounded-lg px-2.5 py-1 text-[12px] leading-[1.4] transition-colors duration-150",
         variants[variant],
         className
       )}

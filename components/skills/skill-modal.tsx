@@ -93,81 +93,96 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
       title={initialData ? "Edit Skill" : "Add New Skill"}
       description="Track and calibrate your AI Engineer competencies."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">Skill Name</label>
-          <Input
-            type="text"
-            required
-            placeholder="e.g. PyTorch Autograd, Vector Indexing"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Category</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-sm text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-6">
+          <div>
+            <label htmlFor="skill-name" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+              Skill Name
+            </label>
+            <Input
+              id="skill-name"
+              type="text"
+              required
+              placeholder="e.g. PyTorch Autograd, Vector Indexing"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Proficiency Level</label>
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value as SkillLevel)}
-              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-sm text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
-            >
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">Learning Status</label>
-          <div className="grid grid-cols-3 gap-2">
-            {STATUSES.map((st) => (
-              <button
-                type="button"
-                key={st}
-                onClick={() => setStatus(st)}
-                className={`min-h-[44px] sm:min-h-0 py-2 px-3 rounded-lg text-xs font-medium border text-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  status === st
-                    ? "bg-primary text-primary-foreground border-primary font-semibold"
-                    : "border-border bg-surface text-muted-foreground hover:bg-surface-alt hover:text-foreground"
-                }`}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="skill-category" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+                Category
+              </label>
+              <select
+                id="skill-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
               >
-                {st}
-              </button>
-            ))}
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="skill-level" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+                Proficiency Level
+              </label>
+              <select
+                id="skill-level"
+                value={level}
+                onChange={(e) => setLevel(e.target.value as SkillLevel)}
+                className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+              >
+                {LEVELS.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+              Learning Status
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {STATUSES.map((st) => (
+                <button
+                  type="button"
+                  key={st}
+                  onClick={() => setStatus(st)}
+                  className={`min-h-[44px] px-3 py-2 rounded-lg text-[13px] font-semibold border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)] ${
+                    status === st
+                      ? "bg-[var(--black)] text-[var(--white)] border-[var(--black)]"
+                      : "bg-[var(--white)] text-[var(--black)] border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="skill-notes" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+              Notes &amp; References
+            </label>
+            <Textarea
+              id="skill-notes"
+              placeholder="Subtopics covered, references, practical application notes..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-foreground">Notes & References</label>
-          <Textarea
-            placeholder="Subtopics covered, references, practical application notes..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="min-h-[80px] text-xs"
-          />
-        </div>
-
-        <div className="flex items-center justify-end space-x-2 pt-2 border-t border-border">
+        <div className="flex items-center justify-end gap-3 pt-6 mt-8 border-t border-[var(--black)]">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

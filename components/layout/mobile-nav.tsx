@@ -29,9 +29,9 @@ export function MobileNav({ isReadOnly = false, shareToken }: { isReadOnly?: boo
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-border shadow-lg pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--white)] border-t-2 border-[var(--black)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="flex items-center overflow-x-auto no-scrollbar snap-x snap-mandatory px-2 py-1.5 gap-1">
+      <div className="flex items-center overflow-x-auto no-scrollbar snap-x snap-mandatory px-3 py-2 gap-2">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
@@ -42,14 +42,14 @@ export function MobileNav({ isReadOnly = false, shareToken }: { isReadOnly?: boo
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "snap-start shrink-0 min-h-[44px] min-w-[72px] flex-1 flex flex-col items-center justify-center px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "snap-start shrink-0 min-h-[48px] min-w-[76px] flex-1 flex flex-col items-center justify-center px-3 py-2 rounded-lg text-[12px] leading-[1.2] transition-colors duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]",
                 isActive
-                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                  : "text-muted-foreground hover:bg-surface-alt hover:text-foreground"
+                  ? "bg-[var(--black)] text-[var(--white)] font-semibold border border-[var(--black)]"
+                  : "bg-[var(--white)] text-[var(--black)] font-medium border border-transparent hover:border-[var(--black)]"
               )}
             >
-              <Icon className="h-4 w-4 mb-1 shrink-0" />
-              <span className="whitespace-nowrap leading-none">{item.title}</span>
+              <Icon className="h-4 w-4 mb-1 shrink-0" strokeWidth={1.75} />
+              <span className="whitespace-nowrap">{item.title}</span>
             </Link>
           );
         })}

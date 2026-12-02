@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { ThemeToggle } from "./theme-toggle";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { formatTime } from "@/lib/utils";
 import { LogOut, Check, RefreshCw, AlertCircle } from "lucide-react";
@@ -24,59 +23,55 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
   };
 
   return (
-    <header className="h-16 border-b border-border bg-surface/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
-      <div className="min-w-0 pr-3">
-        <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
+    <header className="h-16 border-b-2 border-[var(--black)] bg-[var(--white)] px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
+      <div className="min-w-0 pr-4">
+        <h1 className="text-[18px] sm:text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] truncate">
           {title}
         </h1>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+      <div className="flex items-center gap-3 shrink-0">
         {/* Save Status / Last Updated indicator */}
-        <div className="hidden sm:flex items-center text-xs text-muted-foreground border-r border-border pr-4">
+        <div className="hidden sm:flex items-center text-[13px] leading-[1.4] text-[var(--black)] pr-2">
           {saveStatus === "saving" && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-alt border border-border text-foreground font-medium">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Saving...
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--black)] bg-[var(--white)] font-semibold">
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} /> Saving...
             </span>
           )}
           {saveStatus === "saved" && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-alt border border-border text-foreground font-medium">
-              <Check className="h-3.5 w-3.5" /> All saved
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--black)] bg-[var(--black)] text-[var(--white)] font-semibold">
+              <Check className="h-3.5 w-3.5" strokeWidth={2} /> Saved
             </span>
           )}
           {saveStatus === "error" && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface-alt border border-border-strong text-foreground font-semibold">
-              <AlertCircle className="h-3.5 w-3.5" /> Error saving
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] font-bold">
+              <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} /> Error saving
             </span>
           )}
-          {saveStatus === "idle" && (
-            <span title={`Database trigger updated_at: ${lastUpdated}`}>
-              Updated: {formatTime(lastUpdated)}
+          {saveStatus === "idle" && profile && (
+            <span className="font-mono text-[12px]" title={`Last updated: ${lastUpdated}`}>
+              Updated {formatTime(lastUpdated)}
             </span>
           )}
         </div>
 
-        {/* Theme Toggle */}
-        <ThemeToggle />
-
         {/* User / Sign Out */}
         {!isReadOnly && profile && (
-          <div className="flex items-center gap-2 pl-1">
+          <div className="flex items-center gap-2">
             <div
-              className="h-9 w-9 rounded-full bg-surface-alt text-foreground flex items-center justify-center text-xs font-semibold border border-border"
+              className="h-11 w-11 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center text-[14px] font-bold"
               aria-label={`Signed in as ${profile.name || "Learner"}`}
             >
-              {profile.name ? profile.name.charAt(0).toUpperCase() : "A"}
+              {profile.name ? profile.name.charAt(0).toUpperCase() : "U"}
             </div>
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
               onClick={handleSignOut}
               title="Sign Out"
               aria-label="Sign Out"
-              className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-muted-foreground hover:text-foreground"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
             </Button>
           </div>
         )}

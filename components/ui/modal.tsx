@@ -33,26 +33,34 @@ export function Modal({ isOpen, onClose, title, description, children, className
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <div
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-200"
+        className="fixed inset-0 bg-[var(--black)]"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-50 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-surface p-5 sm:p-6 shadow-xl transition-all duration-200",
+          "relative z-50 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 sm:p-8 text-[var(--black)] transition-all duration-150",
           className
         )}
       >
         <button
           onClick={onClose}
-          className="absolute right-3 top-3 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-alt hover:text-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-4 top-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
           aria-label="Close"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" strokeWidth={1.75} />
         </button>
-        {title && <h2 className="text-lg font-semibold tracking-tight text-foreground pr-10">{title}</h2>}
-        {description && <p className="text-xs sm:text-sm text-muted-foreground mt-1 mb-4">{description}</p>}
+        {title && (
+          <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] pr-12">
+            {title}
+          </h2>
+        )}
+        {description && (
+          <p className="text-[14px] leading-[1.6] text-[var(--black)] mt-2 mb-4 max-w-[65ch]">
+            {description}
+          </p>
+        )}
         <div className="mt-4">{children}</div>
       </div>
     </div>

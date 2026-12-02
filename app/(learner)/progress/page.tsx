@@ -3,7 +3,7 @@
 import React from "react";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
-import { computeCurrentWeekAndDay, formatDate } from "@/lib/utils";
+import { computeCurrentWeekAndDay } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -11,8 +11,6 @@ import {
   TrendingUp,
   Flame,
   Award,
-  CalendarCheck,
-  CheckCircle2,
   Code2,
   Sparkles,
   BarChart3,
@@ -21,16 +19,18 @@ import {
 export default function ProgressPage() {
   const { profile, weeks, skills } = useSkillTrack();
 
-  const startDate = profile?.start_date || new Date().toISOString().split("T")[0];
-  const { week: curWeek, day: curDay } = computeCurrentWeekAndDay(startDate);
+  const hasPlan = weeks.length > 0;
+  const startDate = profile?.start_date || "";
+  const { week: curWeek } = startDate
+    ? computeCurrentWeekAndDay(startDate)
+    : { week: 1 };
 
-  // Overall metrics
   const totalDays = 84;
   const completedDays = weeks.reduce(
     (acc, w) => acc + (w.days || []).filter((d) => d.is_completed).length,
     0
   );
-  const overallPercentage = Math.round((completedDays / totalDays) * 100);
+  const overallPercentage = hasPlan ? Math.round((completedDays / totalDays) * 100) : 0;
 
   const totalProblems = 144;
   const solvedProblems = weeks.reduce(
@@ -49,12 +49,10 @@ export default function ProgressPage() {
     0
   );
 
-  // Streak calculation (consecutive completed days)
   let currentStreak = 0;
   let maxStreak = 0;
   let tempStreak = 0;
 
-  // Flatten all days in sequence
   const allDaysInOrder = weeks.flatMap((w) => w.days || []);
   for (const day of allDaysInOrder) {
     if (day.is_completed) {
@@ -64,9 +62,8 @@ export default function ProgressPage() {
       tempStreak = 0;
     }
   }
-  currentStreak = tempStreak; // current running streak
+  currentStreak = tempStreak;
 
-  // Group skills by category
   const skillsByCategory = skills.reduce((acc, skill) => {
     if (!acc[skill.category]) acc[skill.category] = [];
     acc[skill.category].push(skill);
@@ -74,310 +71,327 @@ export default function ProgressPage() {
   }, {} as Record<string, typeof skills>);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
       <Header title="Progress & Analytics" />
 
-      <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-8 sm:space-y-12">
         {/* Top Summary Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="border-border">
-            <CardContent className="p-5 flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card>
+            <CardContent className="p-6 flex items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
                   Overall Completion
                 </span>
-                <div className="text-3xl font-bold tracking-tight text-foreground mt-1">
+                <div className="text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--black)] mt-2">
                   {overallPercentage}%
                 </div>
-                <span className="text-xs text-muted-foreground mt-0.5 block">
+                <span className="text-[13px] text-[var(--black)] mt-1 block">
                   {completedDays} of 84 learning days
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
-                <TrendingUp className="h-6 w-6" />
+              <div className="p-3 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)]">
+                <TrendingUp className="h-5 w-5" strokeWidth={1.75} />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card>
+            <CardContent className="p-6 flex items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
                   Learning Streak
                 </span>
-                <div className="text-3xl font-bold tracking-tight text-foreground mt-1 flex items-baseline gap-1">
-                  {currentStreak} <span className="text-sm font-normal text-muted-foreground">days</span>
+                <div className="text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--black)] mt-2 flex items-baseline gap-1">
+                  {currentStreak} <span className="text-[14px] font-normal">days</span>
                 </div>
-                <span className="text-xs text-muted-foreground mt-0.5 block">
+                <span className="text-[13px] text-[var(--black)] mt-1 block">
                   Best streak: {maxStreak} days
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
-                <Flame className="h-6 w-6" />
+              <div className="p-3 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)]">
+                <Flame className="h-5 w-5" strokeWidth={1.75} />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card>
+            <CardContent className="p-6 flex items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
                   Problem Sets Solved
                 </span>
-                <div className="text-3xl font-bold tracking-tight text-foreground mt-1">
-                  {solvedProblems} <span className="text-sm font-normal text-muted-foreground">/ 144</span>
+                <div className="text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--black)] mt-2">
+                  {solvedProblems} <span className="text-[14px] font-normal">/ 144</span>
                 </div>
-                <span className="text-xs text-muted-foreground mt-0.5 block">
-                  {Math.round((solvedProblems / totalProblems) * 100)}% accuracy rate
+                <span className="text-[13px] text-[var(--black)] mt-1 block">
+                  {Math.round((solvedProblems / totalProblems) * 100)}% solved
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
-                <Code2 className="h-6 w-6" />
+              <div className="p-3 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)]">
+                <Code2 className="h-5 w-5" strokeWidth={1.75} />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card>
+            <CardContent className="p-6 flex items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
+                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
                   Weekly Projects
                 </span>
-                <div className="text-3xl font-bold tracking-tight text-foreground mt-1">
-                  {completedProjects} <span className="text-sm font-normal text-muted-foreground">/ 36</span>
+                <div className="text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--black)] mt-2">
+                  {completedProjects} <span className="text-[14px] font-normal">/ 36</span>
                 </div>
-                <span className="text-xs text-muted-foreground mt-0.5 block">
+                <span className="text-[13px] text-[var(--black)] mt-1 block">
                   {totalProjects - completedProjects} deliverables left
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-surface-alt text-foreground border border-border">
-                <Award className="h-6 w-6" />
+              <div className="p-3 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)]">
+                <Award className="h-5 w-5" strokeWidth={1.75} />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Completion Trajectory Chart (SVG) */}
-        <Card className="border-border">
-          <CardHeader className="pb-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        {/* Completion Trajectory Chart (Strict Black & White Patterned SVG) */}
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-foreground" />
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4" strokeWidth={1.75} />
                   12-Week Completion Trajectory
                 </CardTitle>
                 <CardDescription>
                   Cumulative completed days vs target 84-day roadmap pace
                 </CardDescription>
               </div>
-              <div className="flex items-center space-x-3 text-xs">
-                <span className="flex items-center text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full bg-border-strong mr-1.5" /> Target Pace
+              <div className="flex items-center gap-4 text-[13px] font-medium text-[var(--black)]">
+                <span className="flex items-center gap-2">
+                  <span className="w-4 border-t-2 border-dashed border-[var(--black)] inline-block" /> Target Pace
                 </span>
-                <span className="flex items-center text-foreground font-medium">
-                  <span className="h-2 w-2 rounded-full bg-primary mr-1.5" /> Your Progress
+                <span className="flex items-center gap-2 font-bold">
+                  <span className="w-4 border-t-2 border-[var(--black)] inline-block" /> Your Progress
                 </span>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="pt-2">
-            <div className="h-64 w-full">
-              <svg className="w-full h-full" viewBox="0 0 600 220" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="progressGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
+          <CardContent>
+            {weeks.length === 0 ? (
+              <div className="p-8 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
+                <p className="text-[16px] font-bold text-[var(--black)]">No trajectory data yet</p>
+                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                  Sign in with a seeded account to track your 12-week completion curve.
+                </p>
+              </div>
+            ) : (
+              <div className="h-64 w-full overflow-x-auto">
+                <svg className="w-full h-full min-w-[420px]" viewBox="0 0 600 220" preserveAspectRatio="none">
+                  <defs>
+                    <pattern id="bwHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                      <line x1="0" y1="0" x2="0" y2="6" stroke="#000000" strokeWidth="1.5" />
+                    </pattern>
+                  </defs>
 
-                {/* Grid horizontal lines */}
-                {[0, 50, 100, 150, 200].map((y, idx) => (
+                  {[0, 50, 100, 150, 200].map((y, idx) => (
+                    <line
+                      key={idx}
+                      x1="40"
+                      y1={y + 10}
+                      x2="580"
+                      y2={y + 10}
+                      stroke="#000000"
+                      strokeDasharray="2 6"
+                      strokeWidth="1"
+                    />
+                  ))}
+
+                  {/* Target trajectory line */}
                   <line
-                    key={idx}
                     x1="40"
-                    y1={y + 10}
+                    y1="210"
                     x2="580"
-                    y2={y + 10}
-                    stroke="var(--border)"
-                    strokeDasharray="3 3"
-                    strokeWidth="1"
+                    y2="10"
+                    stroke="#000000"
+                    strokeDasharray="6 4"
+                    strokeWidth="1.5"
                   />
-                ))}
 
-                {/* Target trajectory line (diagonal dashed) */}
-                <line
-                  x1="40"
-                  y1="210"
-                  x2="580"
-                  y2="10"
-                  stroke="#94a3b8"
-                  strokeDasharray="4 4"
-                  strokeWidth="1.5"
-                />
+                  {(() => {
+                    let cumulative = 0;
+                    const points: string[] = [];
+                    const areaPoints: string[] = [`40,210`];
 
-                {/* Compute points for actual progress */}
-                {(() => {
-                  let cumulative = 0;
-                  const points: string[] = [];
-                  const areaPoints: string[] = [`40,210`];
+                    weeks.forEach((w, index) => {
+                      const daysInW = (w.days || []).filter((d) => d.is_completed).length;
+                      cumulative += daysInW;
+                      const x = 40 + (index + 1) * (540 / 12);
+                      const y = 210 - (cumulative / 84) * 200;
+                      points.push(`${x},${y}`);
+                      areaPoints.push(`${x},${y}`);
+                    });
 
-                  weeks.forEach((w, index) => {
-                    const daysInW = (w.days || []).filter((d) => d.is_completed).length;
-                    cumulative += daysInW;
-                    const x = 40 + (index + 1) * (540 / 12);
-                    const y = 210 - (cumulative / 84) * 200;
-                    points.push(`${x},${y}`);
-                    areaPoints.push(`${x},${y}`);
-                  });
+                    areaPoints.push(`580,210`);
 
-                  areaPoints.push(`${580},210`);
+                    return (
+                      <>
+                        <polygon points={areaPoints.join(" ")} fill="url(#bwHatch)" />
+                        <polyline
+                          points={`40,210 ${points.join(" ")}`}
+                          fill="none"
+                          stroke="#000000"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {points.map((pt, i) => {
+                          const [px, py] = pt.split(",");
+                          return (
+                            <circle
+                              key={i}
+                              cx={px}
+                              cy={py}
+                              r="4"
+                              fill="#000000"
+                              stroke="#FFFFFF"
+                              strokeWidth="2"
+                            />
+                          );
+                        })}
+                      </>
+                    );
+                  })()}
 
-                  return (
-                    <>
-                      <polygon
-                        points={areaPoints.join(" ")}
-                        fill="url(#progressGrad)"
-                      />
-                      <polyline
-                        points={`40,210 ${points.join(" ")}`}
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      {points.map((pt, i) => {
-                        const [px, py] = pt.split(",");
-                        return (
-                          <circle
-                            key={i}
-                            cx={px}
-                            cy={py}
-                            r="3.5"
-                            fill="var(--accent)"
-                            stroke="var(--bg-surface)"
-                            strokeWidth="2"
-                          />
-                        );
-                      })}
-                    </>
-                  );
-                })()}
-
-                {/* X-axis week labels */}
-                {weeks.map((w, i) => {
-                  const x = 40 + (i + 0.5) * (540 / 12);
-                  return (
-                    <text
-                      key={w.week_number}
-                      x={x}
-                      y="218"
-                      textAnchor="middle"
-                      className="text-[9px] fill-muted-foreground font-mono"
-                    >
-                      W{w.week_number}
-                    </text>
-                  );
-                })}
-              </svg>
-            </div>
+                  {weeks.map((w, i) => {
+                    const x = 40 + (i + 0.5) * (540 / 12);
+                    return (
+                      <text
+                        key={w.week_number}
+                        x={x}
+                        y="218"
+                        textAnchor="middle"
+                        fill="#000000"
+                        className="text-[10px] font-mono font-semibold"
+                      >
+                        W{w.week_number}
+                      </text>
+                    );
+                  })}
+                </svg>
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Per-Week Progress Breakdown Bars */}
-        <Card className="border-border/80">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold">Weekly Milestones Breakdown</CardTitle>
+        <Card>
+          <CardHeader>
+            <CardTitle>Weekly Milestones Breakdown</CardTitle>
             <CardDescription>
-              Detailed completion percentages for each of the 12 roadmap weeks
+              Completion percentages for each of the 12 roadmap weeks
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 pt-1">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-              {weeks.map((w) => {
-                const daysDone = (w.days || []).filter((d) => d.is_completed).length;
-                const pct = Math.round((daysDone / 7) * 100);
-                const isCurrent = w.week_number === curWeek;
+          <CardContent>
+            {weeks.length === 0 ? (
+              <div className="p-8 rounded-lg border border-dashed border-[var(--black)] text-center">
+                <p className="text-[14px] text-[var(--black)]">No weekly milestones recorded yet.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                {weeks.map((w) => {
+                  const daysDone = (w.days || []).filter((d) => d.is_completed).length;
+                  const pct = Math.round((daysDone / 7) * 100);
+                  const isCurrent = w.week_number === curWeek;
 
-                return (
-                  <div key={w.week_number} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-mono font-semibold text-foreground">
-                          Week {w.week_number.toString().padStart(2, "0")}
-                        </span>
-                        <span className="text-muted-foreground truncate max-w-[200px] sm:max-w-[240px]">
-                          {w.title}
-                        </span>
-                        {isCurrent && (
-                          <Badge variant="indigo" className="text-[9px] px-1.5 py-0">
-                            Current
-                          </Badge>
-                        )}
+                  return (
+                    <div key={w.week_number} className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-[14px] leading-[1.4]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono font-bold text-[var(--black)] shrink-0">
+                            Week {w.week_number.toString().padStart(2, "0")}
+                          </span>
+                          <span className="text-[var(--black)] truncate">{w.title}</span>
+                          {isCurrent && <Badge variant="indigo">Current</Badge>}
+                        </div>
+                        <span className="font-mono font-bold text-[var(--black)] shrink-0">{pct}%</span>
                       </div>
-                      <span className="font-mono font-medium text-foreground">{pct}%</span>
+                      <Progress value={pct} />
                     </div>
-                    <Progress value={pct} className="h-2" />
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Per-Skill Progress Breakdown */}
-        <Card className="border-border/80">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-foreground" />
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4" strokeWidth={1.75} />
               Categorized Competency Progress
             </CardTitle>
             <CardDescription>
-              Track your mastery across all 26 core AI Engineer capabilities
+              Track your mastery across core AI Engineer capabilities
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6 pt-1">
-            {Object.entries(skillsByCategory).map(([category, catSkills]) => {
-              const completedCount = catSkills.filter((s) => s.status === "Completed").length;
-              const catPct = Math.round((completedCount / catSkills.length) * 100);
+          <CardContent className="space-y-6">
+            {skills.length === 0 ? (
+              <div className="p-8 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
+                <p className="text-[16px] font-bold text-[var(--black)]">No skills tracked yet</p>
+                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                  Add skills in the Skills section to see your category breakdown here.
+                </p>
+              </div>
+            ) : (
+              Object.entries(skillsByCategory).map(([category, catSkills]) => {
+                const completedCount = catSkills.filter((s) => s.status === "Completed").length;
+                const catPct = Math.round((completedCount / catSkills.length) * 100);
 
-              return (
-                <div key={category} className="space-y-2 border-b border-border/50 pb-4 last:border-0 last:pb-0">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-foreground">{category}</span>
-                    <span className="text-muted-foreground font-mono">
-                      {completedCount} / {catSkills.length} Completed ({catPct}%)
-                    </span>
-                  </div>
+                return (
+                  <div
+                    key={category}
+                    className="space-y-4 border-b border-[var(--black)] pb-6 last:border-0 last:pb-0"
+                  >
+                    <div className="flex items-center justify-between text-[14px] leading-[1.4]">
+                      <span className="font-bold text-[var(--black)]">{category}</span>
+                      <span className="font-mono font-semibold text-[var(--black)]">
+                        {completedCount} / {catSkills.length} Completed ({catPct}%)
+                      </span>
+                    </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                    {catSkills.map((sk) => (
-                      <div
-                        key={sk.id}
-                        className="p-2.5 rounded-lg border border-border/70 bg-card text-xs flex items-center justify-between"
-                      >
-                        <div className="truncate mr-2">
-                          <span className="font-medium text-foreground block truncate">{sk.name}</span>
-                          <span className="text-[10px] text-muted-foreground">{sk.level}</span>
-                        </div>
-                        <Badge
-                          variant={
-                            sk.status === "Completed"
-                              ? "success"
-                              : sk.status === "In Progress"
-                              ? "indigo"
-                              : "outline"
-                          }
-                          className="text-[10px] shrink-0"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {catSkills.map((sk) => (
+                        <div
+                          key={sk.id}
+                          className="p-4 rounded-lg border border-[var(--black)] bg-[var(--white)] flex items-center justify-between gap-3 min-h-[48px]"
                         >
-                          {sk.status}
-                        </Badge>
-                      </div>
-                    ))}
+                          <div className="truncate">
+                            <span className="text-[14px] font-semibold text-[var(--black)] block truncate">
+                              {sk.name}
+                            </span>
+                            <span className="text-[12px] text-[var(--black)]">{sk.level}</span>
+                          </div>
+                          <Badge
+                            variant={
+                              sk.status === "Completed"
+                                ? "success"
+                                : sk.status === "In Progress"
+                                ? "default"
+                                : "outline"
+                            }
+                            className="shrink-0"
+                          >
+                            {sk.status}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </CardContent>
         </Card>
       </div>

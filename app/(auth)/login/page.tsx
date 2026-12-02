@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { TrendingUp, ArrowRight, Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -40,11 +39,11 @@ export default function LoginPage() {
       if (error) {
         if (error.message.toLowerCase().includes("failed to fetch")) {
           setErrorMsg(
-            "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+            "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active and your NEXT_PUBLIC_SUPABASE_URL is valid."
           );
         } else if (error.message.toLowerCase().includes("email not confirmed")) {
           setErrorMsg(
-            "This account was created before email confirmation was disabled. Confirm existing users in Supabase SQL Editor or disable 'Confirm email' in Supabase Auth → Providers → Email."
+            "This account email is not confirmed. Confirm the user in Supabase Auth or disable email confirmation."
           );
         } else {
           setErrorMsg(error.message);
@@ -57,7 +56,7 @@ export default function LoginPage() {
       const msg = err?.message || "An unexpected error occurred.";
       if (msg.toLowerCase().includes("failed to fetch")) {
         setErrorMsg(
-          "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active (not paused), your NEXT_PUBLIC_SUPABASE_URL is valid, and browser Shields/ad-blockers are not blocking *.supabase.co."
+          "Unable to reach Supabase Auth (Failed to fetch). Check that your Supabase project is active and your NEXT_PUBLIC_SUPABASE_URL is valid."
         );
       } else {
         setErrorMsg(msg);
@@ -67,133 +66,114 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = () => {
-    // Instant demo login bypass for review and evaluation
-    router.push("/dashboard");
-  };
-
   return (
-    <div className="min-h-screen flex flex-col auth-canvas text-foreground">
-      {/* Top Bar: Brand top-left, Theme toggle top-right */}
-      <header className="w-full px-5 sm:px-8 pt-6 flex items-center justify-between">
+    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
+      {/* Top Bar: Brand top-left */}
+      <header className="w-full px-4 sm:px-6 lg:px-8 pt-6">
         <Link
           href="/login"
-          className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
         >
-          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-            <TrendingUp className="h-4 w-4" />
+          <div className="h-9 w-9 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center">
+            <TrendingUp className="h-4 w-4" strokeWidth={2} />
           </div>
-          <span className="text-base font-bold tracking-tight text-foreground">
+          <span className="text-[18px] font-bold tracking-tight text-[var(--black)]">
             Skill Track
           </span>
         </Link>
-
-        <ThemeToggle />
       </header>
 
-      {/* Centered Form Container */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6">
-        <div className="w-full max-w-[380px] space-y-6">
-          <div className="text-center space-y-1.5">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground">
+      {/* Centered Login Form */}
+      <main className="flex-1 flex items-center justify-center px-4 py-12 sm:px-6">
+        <div className="w-full max-w-[400px]">
+          <div className="text-center mb-8">
+            <h1 className="text-[28px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
               Welcome back
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Sign in to continue where you left off.
+            <p className="text-[16px] leading-[1.6] text-[var(--black)] mt-2">
+              Sign in to continue your 12-week AI Engineer roadmap.
             </p>
           </div>
 
           {errorMsg && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-surface-alt border border-border-strong text-foreground text-xs flex items-start gap-2.5"
+              className="mb-6 p-4 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] text-[14px] leading-[1.4] flex items-start gap-3"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{errorMsg}</span>
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" strokeWidth={1.75} />
+              <span>{errorMsg}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="login-email" className="block text-xs font-semibold text-foreground">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="login-email"
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="login-password" className="block text-xs font-semibold text-foreground">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-11"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <form onSubmit={handleLogin}>
+            <div className="space-y-6">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block text-[14px] font-semibold leading-[1.4] text-[var(--black)] mb-2"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                  Email address
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]"
+                    strokeWidth={1.75}
+                  />
+                  <Input
+                    id="login-email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-11"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="block text-[14px] font-semibold leading-[1.4] text-[var(--black)] mb-2"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]"
+                    strokeWidth={1.75}
+                  />
+                  <Input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pl-11 pr-12"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="pt-2">
+            <div className="mt-8">
               <Button type="submit" size="lg" className="w-full" isLoading={loading}>
-                Sign in <ArrowRight className="ml-2 h-4 w-4" />
+                Sign in <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>
             </div>
           </form>
-
-          <p className="text-center text-xs text-muted-foreground">
-            New to Skill Track?{" "}
-            <Link
-              href="/signup"
-              className="font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-            >
-              Create an account
-            </Link>
-          </p>
-
-          <div className="pt-2 space-y-3">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
-                <span className="bg-background px-3 text-muted-foreground">Demo / Instant Preview</span>
-              </div>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleDemoLogin}
-              className="w-full text-xs font-medium"
-            >
-              Continue as Learner (Alex Vance)
-            </Button>
-          </div>
         </div>
       </main>
     </div>

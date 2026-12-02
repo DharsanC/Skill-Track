@@ -5,28 +5,26 @@ import { useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { computeDayDate, formatDate } from "@/lib/utils";
-import { PlanDay, Problem } from "@/lib/types";
+import { PlanDay } from "@/lib/types";
 import { DayDetailModal } from "@/components/calendar/day-detail-modal";
 import { WeeklyProjectDetailModal } from "@/components/calendar/weekly-project-detail-modal";
 import {
-  CalendarDays,
   CheckCircle2,
-  Circle,
   FolderGit2,
   Sparkles,
   ArrowRight,
   Code2,
   ChevronLeft,
   ChevronRight,
-  BookOpen,
+  CalendarDays,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 function CalendarContent() {
   const searchParams = useSearchParams();
-  const { profile, weeks } = useSkillTrack();
+  const { profile, weeks, loading } = useSkillTrack();
 
   const initialWeekParam = Number(searchParams.get("week")) || 1;
   const initialDayParam = Number(searchParams.get("day")) || 0;
@@ -38,10 +36,9 @@ function CalendarContent() {
   const [activeDayModal, setActiveDayModal] = useState<PlanDay | null>(null);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
 
-  const startDate = profile?.start_date || new Date().toISOString().split("T")[0];
+  const startDate = profile?.start_date || "";
   const currentWeek = weeks.find((w) => w.week_number === selectedWeekNum) || weeks[0];
 
-  // Auto-open modal if specified in query params
   useEffect(() => {
     if (initialDayParam >= 1 && initialDayParam <= 6 && currentWeek?.days) {
       const targetDay = currentWeek.days.find((d) => d.day_number === initialDayParam);
@@ -53,19 +50,38 @@ function CalendarContent() {
     }
   }, [initialDayParam, currentWeek]);
 
-  if (!currentWeek) return null;
+  if (!currentWeek) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
+        <Header title="12-Week Learning Calendar" />
+        <div className="flex-1 px-4 sm:px-6 lg:px-8 py-8 max-w-7xl w-full mx-auto">
+          <div className="p-8 rounded-lg border-2 border-dashed border-[var(--black)] text-center space-y-3 max-w-lg mx-auto mt-8">
+            <CalendarDays className="h-8 w-8 mx-auto text-[var(--black)]" strokeWidth={1.75} />
+            <h2 className="text-[22px] font-bold leading-[1.3] text-[var(--black)]">
+              {loading ? "Loading calendar..." : "No calendar weeks available"}
+            </h2>
+            <p className="text-[16px] leading-[1.6] text-[var(--black)]">
+              {loading
+                ? "Fetching your 12-week schedule."
+                : "Sign in with a seeded learner account to view your 84-day schedule."}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const completedDaysInWeek = (currentWeek.days || []).filter((d) => d.is_completed).length;
   const weekProgressPct = Math.round((completedDaysInWeek / 7) * 100);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
       <Header title="12-Week Learning Calendar" />
 
-      <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-8">
         {/* Week Selector Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--white)] p-4 rounded-lg border border-[var(--black)]">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
             {weeks.map((w) => {
               const isSelected = w.week_number === selectedWeekNum;
               const daysCompleted = (w.days || []).filter((d) => d.is_completed).length;
@@ -73,89 +89,82 @@ function CalendarContent() {
                 <button
                   key={w.week_number}
                   onClick={() => setSelectedWeekNum(w.week_number)}
-                  className={`min-h-[40px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  className={`min-h-[44px] px-4 py-2 rounded-lg text-[14px] leading-[1.4] transition-colors duration-150 shrink-0 flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)] ${
                     isSelected
-                      ? "bg-primary text-primary-foreground shadow-sm font-semibold"
-                      : "text-muted-foreground hover:bg-surface-alt hover:text-foreground"
+                      ? "bg-[var(--black)] text-[var(--white)] font-semibold border border-[var(--black)]"
+                      : "bg-[var(--white)] text-[var(--black)] font-medium border border-transparent hover:border-[var(--black)]"
                   }`}
                 >
                   <span>Week {w.week_number}</span>
-                  {daysCompleted === 7 && (
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                  )}
+                  {daysCompleted === 7 && <CheckCircle2 className="h-4 w-4" strokeWidth={2} />}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <Button
               variant="outline"
               size="icon"
               disabled={selectedWeekNum <= 1}
               onClick={() => setSelectedWeekNum((prev) => Math.max(1, prev - 1))}
-              className="h-8 w-8"
               aria-label="Previous week"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
             </Button>
-            <span className="text-xs font-mono text-muted-foreground px-1">
-              {selectedWeekNum} of 12
+            <span className="text-[13px] font-mono font-semibold text-[var(--black)] px-2">
+              {selectedWeekNum} / 12
             </span>
             <Button
               variant="outline"
               size="icon"
               disabled={selectedWeekNum >= 12}
               onClick={() => setSelectedWeekNum((prev) => Math.min(12, prev + 1))}
-              className="h-8 w-8"
               aria-label="Next week"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
             </Button>
           </div>
         </div>
 
         {/* Selected Week Header & Goal Banner */}
-        <Card className="border-border overflow-hidden bg-card">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1.5 max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="indigo" className="font-mono text-xs">
+        <Card className="border-2 border-[var(--black)]">
+          <CardContent className="p-6 sm:p-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-[65ch]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge variant="indigo" className="font-mono">
                     Week {currentWeek.week_number.toString().padStart(2, "0")}
                   </Badge>
-                  <span className="text-xs text-muted-foreground">
-                    Target Start: {formatDate(computeDayDate(startDate, currentWeek.week_number, 1))}
-                  </span>
+                  {startDate && (
+                    <span className="text-[13px] leading-[1.4] text-[var(--black)]">
+                      Target Start: {formatDate(computeDayDate(startDate, currentWeek.week_number, 1))}
+                    </span>
+                  )}
                 </div>
-                <h2 className="text-xl font-bold tracking-tight text-foreground">
+                <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
                   {currentWeek.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  <strong className="text-foreground font-medium">Weekly Goal:</strong> {currentWeek.weekly_goal}
+                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                  <strong className="font-bold">Weekly Goal:</strong> {currentWeek.weekly_goal}
                 </p>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  <strong className="text-foreground font-medium">Expected Outcome:</strong> {currentWeek.weekly_outcome}
+                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                  <strong className="font-bold">Expected Outcome:</strong> {currentWeek.weekly_outcome}
                 </p>
               </div>
 
-              <div className="flex flex-col items-start md:items-end justify-between shrink-0 space-y-2">
-                <div className="text-xs text-muted-foreground font-mono">
-                  {completedDaysInWeek} / 7 days completed ({weekProgressPct}%)
+              <div className="flex flex-col items-start md:items-end justify-between shrink-0 space-y-3">
+                <div className="text-[13px] font-mono font-semibold text-[var(--black)]">
+                  {completedDaysInWeek} / 7 days ({weekProgressPct}%)
                 </div>
-                <div className="w-36 h-2 bg-surface-alt rounded-full overflow-hidden">
+                <div className="w-40 h-3 rounded-lg border border-[var(--black)] bg-[var(--white)] overflow-hidden">
                   <div
-                    className="h-full bg-primary transition-all duration-300 rounded-full"
+                    className="h-full bg-[var(--black)] transition-all duration-200"
                     style={{ width: `${weekProgressPct}%` }}
                   />
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsProjectModalOpen(true)}
-                  className="mt-2 text-xs"
-                >
-                  <FolderGit2 className="h-3.5 w-3.5 mr-1.5" />
+                <Button size="sm" variant="outline" onClick={() => setIsProjectModalOpen(true)}>
+                  <FolderGit2 className="h-4 w-4 mr-2" strokeWidth={1.75} />
                   View Week Projects
                 </Button>
               </div>
@@ -164,56 +173,57 @@ function CalendarContent() {
         </Card>
 
         {/* 7 Days Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {/* Days 1 to 6 (Learning Days) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {(currentWeek.days || []).map((day) => {
-            const calculatedDate = computeDayDate(startDate, currentWeek.week_number, day.day_number);
+            const calculatedDate = startDate
+              ? computeDayDate(startDate, currentWeek.week_number, day.day_number)
+              : "";
             const solvedCount = (day.problems || []).filter((p) => p.is_solved).length;
 
             return (
               <Card
                 key={day.id}
                 onClick={() => setActiveDayModal(day)}
-                className={`cursor-pointer transition-all duration-200 hover:border-border-strong flex flex-col justify-between ${
+                className={`cursor-pointer transition-colors duration-150 flex flex-col justify-between ${
                   day.is_completed
-                    ? "border-border-strong bg-surface-alt/40"
-                    : "border-border bg-card"
+                    ? "border-2 border-[var(--black)] bg-[var(--white)]"
+                    : "border border-[var(--black)] bg-[var(--white)] hover:border-2"
                 }`}
               >
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold font-mono text-foreground">
+                <CardHeader className="p-6 pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[14px] font-bold font-mono text-[var(--black)]">
                       Day {day.day_number}
                     </span>
-                    <Badge variant={day.is_completed ? "success" : "outline"} className="text-[10px] py-0 px-1.5">
+                    <Badge variant={day.is_completed ? "success" : "outline"}>
                       {day.is_completed ? "Completed" : "In Progress"}
                     </Badge>
                   </div>
-                  <span className="text-[11px] text-muted-foreground">
-                    {formatDate(calculatedDate)}
-                  </span>
+                  {calculatedDate && (
+                    <span className="text-[12px] leading-[1.4] text-[var(--black)]">
+                      {formatDate(calculatedDate)}
+                    </span>
+                  )}
                 </CardHeader>
 
-                <CardContent className="p-4 pt-1 space-y-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-xs font-semibold text-foreground line-clamp-2 leading-snug">
-                      {day.concepts}
-                    </h4>
-                  </div>
+                <CardContent className="p-6 pt-2 space-y-4 flex-1 flex flex-col justify-between">
+                  <h4 className="text-[14px] font-semibold leading-[1.5] text-[var(--black)] line-clamp-3">
+                    {day.concepts}
+                  </h4>
 
-                  <div className="space-y-1.5 pt-2 border-t border-border text-[11px]">
-                    <div className="flex items-center justify-between text-muted-foreground">
+                  <div className="space-y-2 pt-3 border-t border-[var(--black)] text-[13px] leading-[1.4]">
+                    <div className="flex items-center justify-between text-[var(--black)]">
                       <span className="flex items-center">
-                        <Code2 className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
+                        <Code2 className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
                         Problems
                       </span>
-                      <span className="font-mono font-medium text-foreground">
+                      <span className="font-mono font-semibold">
                         {solvedCount} / {(day.problems || []).length} solved
                       </span>
                     </div>
 
                     {day.notes && (
-                      <div className="text-[10px] text-muted-foreground truncate italic">
+                      <div className="text-[12px] text-[var(--black)] truncate">
                         Notes: &ldquo;{day.notes}&rdquo;
                       </div>
                     )}
@@ -226,29 +236,31 @@ function CalendarContent() {
           {/* Day 7 Card: Weekly Mini Tasks & Projects */}
           <Card
             onClick={() => setIsProjectModalOpen(true)}
-            className="cursor-pointer transition-all duration-200 hover:border-border-strong border-border bg-surface-alt/30 flex flex-col justify-between"
+            className="cursor-pointer transition-colors duration-150 border-2 border-dashed border-[var(--black)] hover:border-solid bg-[var(--white)] flex flex-col justify-between"
           >
-            <CardHeader className="p-4 pb-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold font-mono text-foreground flex items-center">
-                  <Sparkles className="h-3.5 w-3.5 mr-1" />
+            <CardHeader className="p-6 pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[14px] font-bold font-mono text-[var(--black)] flex items-center">
+                  <Sparkles className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
                   Day 7 Projects
                 </span>
-                <Badge variant="indigo" className="text-[10px] py-0 px-1.5">
+                <Badge variant="indigo">
                   {(currentWeek.projects || []).filter((p) => p.is_completed).length} / 3 Done
                 </Badge>
               </div>
-              <span className="text-[11px] text-muted-foreground">
-                {formatDate(computeDayDate(startDate, currentWeek.week_number, 7))}
-              </span>
+              {startDate && (
+                <span className="text-[12px] leading-[1.4] text-[var(--black)]">
+                  {formatDate(computeDayDate(startDate, currentWeek.week_number, 7))}
+                </span>
+              )}
             </CardHeader>
 
-            <CardContent className="p-4 pt-1 space-y-3 flex-1 flex flex-col justify-between">
+            <CardContent className="p-6 pt-2 space-y-4 flex-1 flex flex-col justify-between">
               <div>
-                <h4 className="text-xs font-semibold text-foreground">
+                <h4 className="text-[14px] font-bold leading-[1.4] text-[var(--black)]">
                   3 Hands-on Mini Tasks / Projects
                 </h4>
-                <ul className="text-[11px] text-muted-foreground mt-2 space-y-1 list-disc list-inside">
+                <ul className="text-[13px] leading-[1.5] text-[var(--black)] mt-2 space-y-1 list-disc list-inside">
                   {(currentWeek.projects || []).map((pr) => (
                     <li key={pr.id} className="truncate">
                       {pr.title}
@@ -257,9 +269,9 @@ function CalendarContent() {
                 </ul>
               </div>
 
-              <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-foreground font-semibold">
+              <div className="pt-3 border-t border-[var(--black)] flex items-center justify-between text-[14px] text-[var(--black)] font-semibold">
                 <span>View &amp; Submit Tasks</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </CardContent>
           </Card>
@@ -272,11 +284,11 @@ function CalendarContent() {
         onClose={() => setActiveDayModal(null)}
         day={activeDayModal}
         weekNumber={currentWeek.week_number}
-        calculatedDate={computeDayDate(
-          startDate,
-          currentWeek.week_number,
-          activeDayModal?.day_number || 1
-        )}
+        calculatedDate={
+          startDate
+            ? computeDayDate(startDate, currentWeek.week_number, activeDayModal?.day_number || 1)
+            : ""
+        }
       />
 
       {/* Weekly Project Modal */}
@@ -293,7 +305,13 @@ function CalendarContent() {
 
 export default function CalendarPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Loading calendar...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-[16px] text-[var(--black)]">
+          Loading calendar...
+        </div>
+      }
+    >
       <CalendarContent />
     </Suspense>
   );

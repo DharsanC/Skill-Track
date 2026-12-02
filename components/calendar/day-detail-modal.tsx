@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { PlanDay, Problem, WeeklyProject } from "@/lib/types";
+import { PlanDay, Problem } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
@@ -92,25 +92,21 @@ export function DayDetailModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      className="max-w-2xl"
-    >
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-2xl">
       <div className="space-y-6">
         {/* Header */}
-        <div className="border-b border-border pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="border-b-2 border-[var(--black)] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-10">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="indigo" className="font-mono">
                 Week {weekNumber} • Day {day.day_number}
               </Badge>
-              <div className="flex items-center text-xs text-muted-foreground">
-                <Calendar className="h-3.5 w-3.5 mr-1" />
+              <div className="flex items-center text-[13px] text-[var(--black)]">
+                <Calendar className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
                 {formatDate(calculatedDate)}
               </div>
             </div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground mt-1.5">
+            <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] mt-2">
               {day.title}
             </h2>
           </div>
@@ -121,30 +117,30 @@ export function DayDetailModal({
               size="sm"
               onClick={handleToggleDay}
             >
-              <CheckCircle2 className="h-4 w-4 mr-1.5" />
+              <CheckCircle2 className="h-4 w-4 mr-2" strokeWidth={1.75} />
               {day.is_completed ? "Completed" : "Mark Day Complete"}
             </Button>
           )}
         </div>
 
         {/* Concept Section */}
-        <div className="rounded-xl bg-surface-alt/60 border border-border p-4 space-y-2">
-          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center">
-            <Sparkles className="h-3.5 w-3.5 mr-1.5 text-foreground" />
+        <div className="rounded-lg border border-[var(--black)] bg-[var(--white)] p-6 space-y-2">
+          <span className="text-[12px] font-bold text-[var(--black)] uppercase tracking-wider flex items-center">
+            <Sparkles className="h-4 w-4 mr-2" strokeWidth={1.75} />
             Learning Focus &amp; Concepts
           </span>
-          <p className="text-sm font-medium text-foreground leading-relaxed">
+          <p className="text-[16px] leading-[1.6] font-medium text-[var(--black)] max-w-[65ch]">
             {day.concepts}
           </p>
         </div>
 
         {/* Problems Section */}
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <h3 className="text-[14px] font-bold text-[var(--black)] uppercase tracking-wider">
               Daily Problems ({(day.problems || []).length})
             </h3>
-            <span className="text-xs font-mono text-muted-foreground">
+            <span className="text-[13px] font-mono font-semibold text-[var(--black)]">
               {(day.problems || []).filter((p) => p.is_solved).length} / {(day.problems || []).length} Solved
             </span>
           </div>
@@ -152,10 +148,10 @@ export function DayDetailModal({
           {(day.problems || []).map((prob) => (
             <div
               key={prob.id}
-              className={`rounded-xl border transition-all duration-200 p-4 space-y-3 ${
+              className={`rounded-lg p-6 space-y-4 transition-colors duration-150 ${
                 prob.is_solved
-                  ? "bg-surface-alt/40 border-border-strong"
-                  : "bg-card border-border"
+                  ? "border-2 border-[var(--black)] bg-[var(--white)]"
+                  : "border border-[var(--black)] bg-[var(--white)]"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
@@ -163,44 +159,43 @@ export function DayDetailModal({
                   {!isReadOnly ? (
                     <button
                       onClick={() => handleToggleProblem(prob)}
-                      className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors duration-200 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 flex items-center justify-center rounded-lg text-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
                       aria-label="Toggle problem solved"
                     >
                       {prob.is_solved ? (
-                        <CheckCircle2 className="h-5 w-5 text-foreground" />
+                        <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground hover:text-foreground" />
+                        <Circle className="h-5 w-5" strokeWidth={1.75} />
                       )}
                     </button>
                   ) : (
                     <div className="mt-0.5">
                       {prob.is_solved ? (
-                        <CheckCircle2 className="h-5 w-5 text-foreground" />
+                        <CheckCircle2 className="h-5 w-5 text-[var(--black)]" strokeWidth={2} />
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground" />
+                        <Circle className="h-5 w-5 text-[var(--black)]" strokeWidth={1.75} />
                       )}
                     </div>
                   )}
 
                   <div>
-                    <h4 className="text-sm font-semibold text-foreground">
+                    <h4 className="text-[16px] font-bold leading-[1.3] text-[var(--black)]">
                       Problem {prob.problem_number}: {prob.title}
                     </h4>
                   </div>
                 </div>
 
-                <Badge variant={prob.is_solved ? "success" : "outline"} className="shrink-0 text-[11px]">
+                <Badge variant={prob.is_solved ? "success" : "outline"} className="shrink-0">
                   {prob.is_solved ? "Solved" : "Pending"}
                 </Badge>
               </div>
 
-              {/* Scenario */}
-              <div className="text-xs space-y-2 pl-8">
-                <div className="text-text-secondary leading-relaxed">
-                  <strong className="text-foreground font-semibold">Scenario:</strong> {prob.scenario}
-                </div>
-                <div className="text-text-secondary bg-surface-alt/50 p-2.5 rounded-lg border border-border leading-relaxed">
-                  <strong className="text-foreground font-semibold">Complete when:</strong> {prob.complete_when}
+              <div className="text-[14px] leading-[1.6] space-y-3">
+                <p className="text-[var(--black)] max-w-[65ch]">
+                  <strong className="font-bold">Scenario:</strong> {prob.scenario}
+                </p>
+                <div className="p-4 rounded-lg border border-dashed border-[var(--black)] text-[var(--black)] max-w-[65ch]">
+                  <strong className="font-bold">Complete when:</strong> {prob.complete_when}
                 </div>
               </div>
             </div>
@@ -208,20 +203,24 @@ export function DayDetailModal({
         </div>
 
         {/* Day Notes & Reflection */}
-        <div className="space-y-2 pt-2 border-t border-border">
+        <div className="space-y-2 pt-4 border-t border-[var(--black)]">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center">
-              <FileText className="h-3.5 w-3.5 mr-1.5 text-foreground" />
+            <label
+              htmlFor="day-notes-textarea"
+              className="text-[14px] font-bold text-[var(--black)] flex items-center"
+            >
+              <FileText className="h-4 w-4 mr-2" strokeWidth={1.75} />
               Day Notes &amp; Reflections
             </label>
             {!isReadOnly && isSavingNotes && (
-              <span className="text-[11px] text-foreground font-medium animate-pulse">
+              <span className="text-[12px] font-semibold text-[var(--black)]">
                 Saving notes...
               </span>
             )}
           </div>
 
           <Textarea
+            id="day-notes-textarea"
             placeholder={
               isReadOnly
                 ? "No notes entered for this day."
@@ -230,7 +229,7 @@ export function DayDetailModal({
             value={notes}
             onChange={handleNotesChange}
             disabled={isReadOnly}
-            className="min-h-[90px] text-xs resize-y"
+            className="resize-y"
           />
         </div>
       </div>

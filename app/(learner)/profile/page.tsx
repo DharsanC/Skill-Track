@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import {
   User,
   Mail,
@@ -30,8 +30,8 @@ export default function ProfilePage() {
   const { success, error } = useToast();
 
   const [name, setName] = useState(profile?.name || "");
-  const [goal, setGoal] = useState(profile?.goal || "AI Engineer");
-  const [startDate, setStartDate] = useState(profile?.start_date || new Date().toISOString().split("T")[0]);
+  const [goal, setGoal] = useState(profile?.goal || "");
+  const [startDate, setStartDate] = useState(profile?.start_date || "");
   const [mentorName, setMentorName] = useState(profile?.mentor_name || "");
   const [isSaving, setIsSaving] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
@@ -39,14 +39,18 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       setName(profile.name || "");
-      setGoal(profile.goal || "AI Engineer");
-      setStartDate(profile.start_date || new Date().toISOString().split("T")[0]);
+      setGoal(profile.goal || "");
+      setStartDate(profile.start_date || "");
       setMentorName(profile.mentor_name || "");
+    } else {
+      setName("");
+      setGoal("");
+      setStartDate("");
+      setMentorName("");
     }
   }, [profile]);
 
-  // Construct full share URL
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://skill-track.vercel.app";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   const shareUrl = shareLink?.token ? `${origin}/share/${shareLink.token}` : "";
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -77,7 +81,11 @@ export default function ProfilePage() {
 
   const handleRegenerate = async () => {
     if (isReadOnly) return;
-    if (window.confirm("Regenerating the link will immediately revoke the old link. Any mentor using the previous URL will lose access. Continue?")) {
+    if (
+      window.confirm(
+        "Regenerating the link will immediately revoke the old link. Any mentor using the previous URL will lose access. Continue?"
+      )
+    ) {
       const token = await regenerateShareLink();
       if (token) {
         success("New secret share link generated!");
@@ -100,95 +108,117 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
       <Header title="Learner Profile & Mentor Access" />
 
-      <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-4xl w-full mx-auto space-y-6">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-4xl w-full mx-auto space-y-8 sm:space-y-12">
         {/* Profile Card */}
-        <Card className="border-border/80">
-          <CardHeader className="pb-3">
-            <div className="flex items-center space-x-3">
-              <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-lg shadow-sm">
-                {name ? name.charAt(0).toUpperCase() : "A"}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center font-bold text-[18px] shrink-0">
+                {name ? name.charAt(0).toUpperCase() : <User className="h-5 w-5" strokeWidth={1.75} />}
               </div>
               <div>
-                <CardTitle className="text-lg font-semibold">{name || "Learner Profile"}</CardTitle>
-                <CardDescription>{profile?.email || "AI Engineering Journey"}</CardDescription>
+                <CardTitle>{name || "Learner Profile"}</CardTitle>
+                <CardDescription>{profile?.email || "Not signed in"}</CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="pt-2">
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center">
-                    <User className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Full Name
-                  </label>
-                  <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    disabled={isReadOnly}
-                    placeholder="Alex Vance"
-                    required
-                  />
+          <CardContent>
+            <form onSubmit={handleSaveProfile}>
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label
+                      htmlFor="profile-name"
+                      className="text-[14px] font-semibold leading-[1.4] text-[var(--black)] flex items-center mb-2"
+                    >
+                      <User className="h-4 w-4 mr-2" strokeWidth={1.75} /> Full Name
+                    </label>
+                    <Input
+                      id="profile-name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={isReadOnly}
+                      placeholder="Your full name"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="profile-email"
+                      className="text-[14px] font-semibold leading-[1.4] text-[var(--black)] flex items-center mb-2"
+                    >
+                      <Mail className="h-4 w-4 mr-2" strokeWidth={1.75} /> Email Address
+                    </label>
+                    <Input
+                      id="profile-email"
+                      value={profile?.email || ""}
+                      placeholder="you@example.com"
+                      disabled
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center">
-                    <Mail className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Email Address
-                  </label>
-                  <Input
-                    value={profile?.email || ""}
-                    disabled
-                    className="bg-muted/40 cursor-not-allowed"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div>
+                    <label
+                      htmlFor="profile-goal"
+                      className="text-[14px] font-semibold leading-[1.4] text-[var(--black)] flex items-center mb-2"
+                    >
+                      <Target className="h-4 w-4 mr-2" strokeWidth={1.75} /> Career Goal
+                    </label>
+                    <Input
+                      id="profile-goal"
+                      value={goal}
+                      onChange={(e) => setGoal(e.target.value)}
+                      disabled={isReadOnly}
+                      placeholder="Your target role"
+                      required
+                    />
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center">
-                    <Target className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Career Goal
-                  </label>
-                  <Input
-                    value={goal}
-                    onChange={(e) => setGoal(e.target.value)}
-                    disabled={isReadOnly}
-                    placeholder="AI Engineer"
-                    required
-                  />
-                </div>
+                  <div>
+                    <label
+                      htmlFor="profile-start-date"
+                      className="text-[14px] font-semibold leading-[1.4] text-[var(--black)] flex items-center mb-2"
+                    >
+                      <Calendar className="h-4 w-4 mr-2" strokeWidth={1.75} /> Start Date
+                    </label>
+                    <Input
+                      id="profile-start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      disabled={isReadOnly}
+                      required
+                    />
+                  </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center">
-                    <Calendar className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Journey Start Date
-                  </label>
-                  <Input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    disabled={isReadOnly}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center">
-                    <UserCheck className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Mentor Name
-                  </label>
-                  <Input
-                    value={mentorName}
-                    onChange={(e) => setMentorName(e.target.value)}
-                    disabled={isReadOnly}
-                    placeholder="e.g. Dr. Sarah Chen"
-                  />
+                  <div>
+                    <label
+                      htmlFor="profile-mentor"
+                      className="text-[14px] font-semibold leading-[1.4] text-[var(--black)] flex items-center mb-2"
+                    >
+                      <UserCheck className="h-4 w-4 mr-2" strokeWidth={1.75} /> Mentor Name
+                    </label>
+                    <Input
+                      id="profile-mentor"
+                      value={mentorName}
+                      onChange={(e) => setMentorName(e.target.value)}
+                      disabled={isReadOnly}
+                      placeholder="Your mentor's name"
+                    />
+                  </div>
                 </div>
               </div>
 
               {!isReadOnly && (
-                <div className="flex justify-end pt-2 border-t border-border/60">
-                  <Button type="submit" size="sm" isLoading={isSaving}>
-                    <Save className="h-3.5 w-3.5 mr-1.5" /> Save Profile Details
+                <div className="flex justify-end pt-6 mt-8 border-t border-[var(--black)]">
+                  <Button type="submit" isLoading={isSaving}>
+                    <Save className="h-4 w-4 mr-2" strokeWidth={1.75} /> Save Profile Details
                   </Button>
                 </div>
               )}
@@ -197,42 +227,49 @@ export default function ProfilePage() {
         </Card>
 
         {/* Mentor Share Link Controls Card */}
-        <Card className="border-border bg-card">
-          <CardHeader className="pb-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-lg bg-surface-alt border border-border text-foreground">
-                  <Share2 className="h-4 w-4" />
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[var(--black)] shrink-0">
+                  <Share2 className="h-4 w-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">Mentor Read-Only Share Link</CardTitle>
+                  <CardTitle>Mentor Read-Only Share Link</CardTitle>
                   <CardDescription>
-                    Remote access token for your mentor. Validated server-side via cryptographic token.
+                    Remote access token for your mentor, validated server-side.
                   </CardDescription>
                 </div>
               </div>
 
-              <Badge
-                variant={shareLink && !shareLink.is_revoked ? "success" : "warning"}
-                className="text-xs"
-              >
-                {shareLink && !shareLink.is_revoked ? "Active Share Link" : "Access Revoked"}
+              <Badge variant={shareLink && !shareLink.is_revoked ? "success" : "warning"}>
+                {shareLink && !shareLink.is_revoked
+                  ? "Active Share Link"
+                  : shareLink
+                  ? "Access Revoked"
+                  : "No Link"}
               </Badge>
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-4 pt-1">
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-foreground">Secret Share URL</label>
-              <div className="flex items-center gap-2">
+          <CardContent className="space-y-6">
+            <div>
+              <label
+                htmlFor="share-url-input"
+                className="block text-[14px] font-semibold leading-[1.4] text-[var(--black)] mb-2"
+              >
+                Secret Share URL
+              </label>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Input
+                  id="share-url-input"
                   readOnly
                   value={shareLink?.is_revoked ? "Link currently revoked" : shareUrl}
-                  className="font-mono text-xs bg-muted/40 select-all"
+                  placeholder="Sign in to generate a share link"
+                  className="font-mono select-all"
                 />
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   disabled={!shareLink || shareLink.is_revoked}
                   onClick={handleCopyShareLink}
@@ -240,44 +277,38 @@ export default function ProfilePage() {
                 >
                   {hasCopied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 mr-1" /> Copied
+                      <Check className="h-4 w-4 mr-2" strokeWidth={2} /> Copied
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5 mr-1" /> Copy Link
+                      <Copy className="h-4 w-4 mr-2" strokeWidth={1.75} /> Copy Link
                     </>
                   )}
                 </Button>
               </div>
             </div>
 
-            {/* Link security note and status */}
-            <div className="p-3.5 rounded-xl bg-surface-alt/40 border border-border text-xs space-y-2">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-foreground" /> Server-side Token Validation
+            <div className="p-4 rounded-lg border border-[var(--black)] text-[14px] leading-[1.6] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--black)]">
+                <span className="flex items-center gap-2 font-semibold">
+                  <ShieldCheck className="h-4 w-4" strokeWidth={1.75} /> Server-side Token Validation
                 </span>
-                <span className="font-mono text-[11px]">
-                  Created: {formatDate(shareLink?.created_at)}
-                </span>
+                {shareLink?.created_at && (
+                  <span className="font-mono text-[12px]">
+                    Created: {formatDate(shareLink.created_at)}
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Mentors who visit this link do not need an account. They will see your entire 12-week roadmap, daily problem solutions, and project repositories in real-time read-only mode.
+              <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+                Mentors who visit this link do not need an account. They will see your 12-week roadmap, daily problem solutions, and project repositories in read-only mode.
               </p>
             </div>
 
-            {/* Link Actions */}
             {!isReadOnly && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRegenerate}
-                    className="text-xs"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[var(--black)]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" variant="outline" size="sm" onClick={handleRegenerate}>
+                    <RefreshCw className="h-4 w-4 mr-2" strokeWidth={1.75} />
                     Regenerate Token
                   </Button>
 
@@ -287,9 +318,8 @@ export default function ProfilePage() {
                     size="sm"
                     disabled={!shareLink || shareLink.is_revoked}
                     onClick={handleRevoke}
-                    className="text-xs"
                   >
-                    <Ban className="h-3.5 w-3.5 mr-1.5" />
+                    <Ban className="h-4 w-4 mr-2" strokeWidth={1.75} />
                     Revoke Access
                   </Button>
                 </div>
@@ -299,9 +329,9 @@ export default function ProfilePage() {
                     href={shareUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-foreground font-medium hover:underline inline-flex items-center gap-1"
+                    className="min-h-[44px] inline-flex items-center gap-2 text-[14px] font-semibold text-[var(--black)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] rounded-lg px-2"
                   >
-                    Preview Mentor View <ExternalLink className="h-3 w-3" />
+                    Preview Mentor View <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
                   </a>
                 )}
               </div>

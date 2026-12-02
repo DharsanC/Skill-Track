@@ -10,15 +10,10 @@ import {
   Sparkles,
   Plus,
   Search,
-  Filter,
   Edit2,
   Trash2,
-  CheckCircle2,
-  CircleDot,
-  Clock,
-  BookOpen,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -33,14 +28,12 @@ export default function SkillsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
 
-  // Extract unique categories
   const categories = useMemo(() => {
     const set = new Set<string>();
     skills.forEach((s) => set.add(s.category));
     return ["All", ...Array.from(set).sort()];
   }, [skills]);
 
-  // Filter skills
   const filteredSkills = useMemo(() => {
     return skills.filter((s) => {
       const matchesSearch =
@@ -99,49 +92,48 @@ export default function SkillsPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
       <Header title="AI Engineer Skills Inventory" />
 
-      <div className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-8">
         {/* Top Header & Action */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-foreground" />
+          <div className="space-y-2 max-w-[65ch]">
+            <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] flex items-center gap-2">
+              <Sparkles className="h-5 w-5" strokeWidth={1.75} />
               Skills &amp; Competencies
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Curated from the 12-week roadmap. Add, edit, or customize skills to match your target role.
+            <p className="text-[16px] leading-[1.6] text-[var(--black)]">
+              Add, edit, or calibrate skills to match your target AI Engineer role.
             </p>
           </div>
 
           {!isReadOnly && (
-            <Button onClick={handleOpenAdd} size="sm" className="shadow-sm shrink-0">
-              <Plus className="h-4 w-4 mr-1.5" />
+            <Button onClick={handleOpenAdd} className="shrink-0">
+              <Plus className="h-4 w-4 mr-2" strokeWidth={2} />
               Add Custom Skill
             </Button>
           )}
         </div>
 
         {/* Filters & Search Toolbar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
-          {/* Search Input */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[var(--white)] p-4 rounded-lg border border-[var(--black)]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]" strokeWidth={1.75} />
             <Input
               placeholder="Search skills by name or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 text-base sm:text-xs"
+              className="pl-11"
             />
           </div>
 
-          {/* Category Filter */}
           <div>
             <select
+              aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-xs text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
+              className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -151,12 +143,12 @@ export default function SkillsPage() {
             </select>
           </div>
 
-          {/* Status Filter */}
           <div>
             <select
+              aria-label="Filter by status"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-xs text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
+              className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
             >
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
@@ -167,20 +159,35 @@ export default function SkillsPage() {
         </div>
 
         {/* Skills Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredSkills.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
-              No skills match your filters. Try adjusting your search query or category.
+            <div className="col-span-full p-8 rounded-lg border-2 border-dashed border-[var(--black)] text-center space-y-3">
+              <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
+                {skills.length === 0 ? "No skills added yet" : "No matching skills"}
+              </h3>
+              <p className="text-[16px] leading-[1.6] text-[var(--black)] max-w-[55ch] mx-auto">
+                {skills.length === 0
+                  ? "Create your first skill to begin tracking your competency levels."
+                  : "Adjust your search query, category, or status filter to view skills."}
+              </p>
+              {!isReadOnly && skills.length === 0 && (
+                <div className="pt-2">
+                  <Button onClick={handleOpenAdd}>
+                    <Plus className="h-4 w-4 mr-2" strokeWidth={2} />
+                    Add Custom Skill
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             filteredSkills.map((skill) => (
               <Card
                 key={skill.id}
-                className="border-border/80 bg-card hover:shadow-md transition-all flex flex-col justify-between"
+                className="border border-[var(--black)] bg-[var(--white)] flex flex-col justify-between"
               >
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-wider font-semibold text-muted-foreground">
+                <CardHeader className="p-6 pb-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[12px] font-mono uppercase tracking-wider font-bold text-[var(--black)]">
                       {skill.category}
                     </span>
                     <Badge
@@ -188,52 +195,52 @@ export default function SkillsPage() {
                         skill.status === "Completed"
                           ? "success"
                           : skill.status === "In Progress"
-                          ? "indigo"
+                          ? "default"
                           : "outline"
                       }
-                      className="text-[10px] py-0 px-2"
+                      className="shrink-0"
                     >
                       {skill.status}
                     </Badge>
                   </div>
-                  <h3 className="text-sm font-semibold text-foreground mt-1">
+                  <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)] mt-2">
                     {skill.name}
                   </h3>
                 </CardHeader>
 
-                <CardContent className="p-4 pt-1 space-y-3 flex-1 flex flex-col justify-between">
-                  <div className="text-xs text-muted-foreground line-clamp-3">
+                <CardContent className="p-6 pt-2 space-y-4 flex-1 flex flex-col justify-between">
+                  <div className="text-[14px] leading-[1.6] text-[var(--black)] line-clamp-3">
                     {skill.notes ? (
                       <p>{skill.notes}</p>
                     ) : (
-                      <span className="italic text-muted-foreground/60">No specific notes added yet.</span>
+                      <span>No notes added yet.</span>
                     )}
                   </div>
 
-                  <div className="pt-2 border-t border-border/50 flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-muted-foreground">
-                      Level: <strong className="text-foreground font-medium">{skill.level}</strong>
+                  <div className="pt-4 border-t border-[var(--black)] flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-mono text-[var(--black)]">
+                      Level: <strong className="font-bold">{skill.level}</strong>
                     </span>
 
                     {!isReadOnly && (
-                      <div className="flex items-center space-x-1">
+                      <div className="flex items-center gap-2">
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="icon"
                           onClick={() => handleOpenEdit(skill)}
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
                           title="Edit Skill"
+                          aria-label={`Edit ${skill.name}`}
                         >
-                          <Edit2 className="h-3.5 w-3.5" />
+                          <Edit2 className="h-4 w-4" strokeWidth={1.75} />
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="icon"
                           onClick={() => handleDeleteSkill(skill)}
-                          className="h-8 w-8 text-muted-foreground hover:text-foreground"
                           title="Delete Skill"
+                          aria-label={`Delete ${skill.name}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                         </Button>
                       </div>
                     )}
