@@ -14,7 +14,7 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="h-9 w-9" />;
+    return <div className="h-11 w-11 sm:h-10 sm:w-10" />;
   }
 
   return (
@@ -24,7 +24,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       aria-label="Toggle theme"
-      className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 text-text-secondary hover:text-foreground"
+      className="rounded-full text-text-secondary hover:text-foreground"
     >
       {theme === "dark" ? (
         <Sun className="h-4 w-4 transition-transform duration-200" />

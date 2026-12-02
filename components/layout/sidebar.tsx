@@ -10,7 +10,7 @@ import {
   Sparkles,
   Send,
   User,
-  Compass,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
@@ -77,8 +77,8 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
           href={isReadOnly ? `${basePath}` : "/dashboard"}
           className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <div className="h-9 w-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-            <Compass className="h-5 w-5" />
+          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+            <TrendingUp className="h-4 w-4" />
           </div>
           <div>
             <span className="text-base font-semibold tracking-tight text-foreground block leading-tight">

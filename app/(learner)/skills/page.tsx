@@ -127,12 +127,12 @@ export default function SkillsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
           {/* Search Input */}
           <div className="relative">
-            <Search className="absolute left-3 top-3 sm:top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search skills by name or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 text-xs"
+              className="pl-10 text-base sm:text-xs"
             />
           </div>
 
@@ -141,7 +141,7 @@ export default function SkillsPage() {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-xs text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-xs text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -156,7 +156,7 @@ export default function SkillsPage() {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="flex min-h-[44px] sm:min-h-0 sm:h-10 w-full rounded-lg border border-input bg-surface px-3 py-1 text-xs text-foreground shadow-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-12 w-full rounded-xl border border-border bg-surface-alt/70 px-3.5 py-2 text-base sm:text-xs text-foreground shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:bg-surface"
             >
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
