@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { computeDayDate, formatDate } from "@/lib/utils";
-import { PlanDay } from "@/lib/types";
 import { DayDetailModal } from "@/components/calendar/day-detail-modal";
 import { WeeklyProjectDetailModal } from "@/components/calendar/weekly-project-detail-modal";
 import {
@@ -24,7 +23,7 @@ import { Progress } from "@/components/ui/progress";
 
 function CalendarContent() {
   const searchParams = useSearchParams();
-  const { profile, weeks, loading } = useSkillTrack();
+  const { profile, weeks, loading, isReadOnly } = useSkillTrack();
 
   const initialWeekParam = Number(searchParams.get("week")) || 1;
   const initialDayParam = Number(searchParams.get("day")) || 0;
@@ -33,7 +32,7 @@ function CalendarContent() {
     initialWeekParam >= 1 && initialWeekParam <= 12 ? initialWeekParam : 1
   );
 
-  const [activeDayModal, setActiveDayModal] = useState<PlanDay | null>(null);
+  const [activeDayNumber, setActiveDayNumber] = useState<number | null>(null);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
 
   const startDate = profile?.start_date || "";
@@ -43,7 +42,7 @@ function CalendarContent() {
     if (initialDayParam >= 1 && initialDayParam <= 6 && currentWeek?.days) {
       const targetDay = currentWeek.days.find((d) => d.day_number === initialDayParam);
       if (targetDay) {
-        setActiveDayModal(targetDay);
+        setActiveDayNumber(targetDay.day_number);
       }
     } else if (initialDayParam === 7) {
       setIsProjectModalOpen(true);
@@ -53,7 +52,7 @@ function CalendarContent() {
   if (!currentWeek) {
     return (
       <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-        <Header title="12-Week Calendar" />
+        <Header title="12-Week Calendar" isReadOnly={isReadOnly} />
         <div className="flex-1 px-4 sm:px-8 lg:px-10 py-12 max-w-[1280px] w-full mx-auto">
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-3 max-w-lg mx-auto shadow-sm">
             <CalendarDays className="h-8 w-8 mx-auto text-[var(--text-muted)]" strokeWidth={1.75} />
@@ -71,12 +70,19 @@ function CalendarContent() {
     );
   }
 
+  const dailyDays = (currentWeek.days || []).filter((d) => d.day_number >= 1 && d.day_number <= 6);
+  const day7 = (currentWeek.days || []).find((d) => d.day_number === 7) || null;
+  const activeDayModal =
+    activeDayNumber !== null
+      ? dailyDays.find((d) => d.day_number === activeDayNumber) || null
+      : null;
+
   const completedDaysInWeek = (currentWeek.days || []).filter((d) => d.is_completed).length;
   const weekProgressPct = Math.round((completedDaysInWeek / 7) * 100);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Header title="12-Week Calendar" />
+      <Header title="12-Week Calendar" isReadOnly={isReadOnly} />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Week Selector Bar */}
@@ -174,14 +180,14 @@ function CalendarContent() {
           </div>
         </section>
 
-        {/* Daily Learning Schedule */}
+        {/* Daily Learning Schedule (Day 1 to Day 6 only; Day 7 lives in Weekly Synthesis below) */}
         <section className="space-y-4">
           <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)]">
             Daily Learning Schedule
           </h2>
 
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm divide-y divide-[var(--border-subtle)] overflow-hidden">
-            {(currentWeek.days || []).map((day) => {
+            {dailyDays.map((day) => {
               const calculatedDate = startDate
                 ? computeDayDate(startDate, currentWeek.week_number, day.day_number)
                 : "";
@@ -191,7 +197,7 @@ function CalendarContent() {
                 <button
                   type="button"
                   key={day.id}
-                  onClick={() => setActiveDayModal(day)}
+                  onClick={() => setActiveDayNumber(day.day_number)}
                   className="group w-full text-left px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors duration-150 hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]"
                 >
                   <div className="flex items-start md:items-center gap-4 min-w-0 flex-1">
@@ -208,13 +214,8 @@ function CalendarContent() {
 
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] sm:text-[15px] font-medium leading-[1.5] text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-2 max-w-[65ch]">
-                        {day.concepts}
+                        {day.concepts || "No concept added yet."}
                       </p>
-                      {day.notes && (
-                        <span className="text-[12px] text-[var(--text-secondary)] block truncate mt-1">
-                          Notes: &ldquo;{day.notes}&rdquo;
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -255,16 +256,19 @@ function CalendarContent() {
                 )}
               </div>
               <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--text-primary)]">
-                3 Hands-on Mini Tasks / Projects
+                {(currentWeek.projects || []).length} Hands-on Mini Tasks / Projects
               </h3>
               <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                {(currentWeek.projects || []).map((pr) => pr.title).join(" · ")}
+                {(currentWeek.projects || []).length > 0
+                  ? (currentWeek.projects || []).map((pr) => pr.title).join(" · ")
+                  : "No tasks added yet."}
               </p>
             </div>
 
             <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums text-[13px] font-bold text-[var(--accent-primary)]">
               <span>
-                {(currentWeek.projects || []).filter((p) => p.is_completed).length} / 3 Done
+                {(currentWeek.projects || []).filter((p) => p.is_completed).length} /{" "}
+                {(currentWeek.projects || []).length} Done
               </span>
               <ArrowRight
                 className="h-4 w-4 group-hover:translate-x-0.5 transition-transform"
@@ -275,10 +279,10 @@ function CalendarContent() {
         </section>
       </div>
 
-      {/* Day Detail Modal */}
+      {/* Day Detail Modal (Day 1 to Day 6) */}
       <DayDetailModal
         isOpen={!!activeDayModal}
-        onClose={() => setActiveDayModal(null)}
+        onClose={() => setActiveDayNumber(null)}
         day={activeDayModal}
         weekNumber={currentWeek.week_number}
         calculatedDate={
@@ -286,15 +290,22 @@ function CalendarContent() {
             ? computeDayDate(startDate, currentWeek.week_number, activeDayModal?.day_number || 1)
             : ""
         }
+        isReadOnly={isReadOnly}
       />
 
-      {/* Weekly Project Modal */}
+      {/* Weekly Project Modal (Day 7) */}
       <WeeklyProjectDetailModal
         isOpen={isProjectModalOpen}
         onClose={() => setIsProjectModalOpen(false)}
         projects={currentWeek.projects || []}
+        weekId={currentWeek.id}
         weekNumber={currentWeek.week_number}
         weekTitle={currentWeek.title}
+        day7={day7}
+        calculatedDate={
+          startDate ? computeDayDate(startDate, currentWeek.week_number, 7) : ""
+        }
+        isReadOnly={isReadOnly}
       />
     </div>
   );

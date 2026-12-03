@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   Profile,
   PlanWeek,
+  Problem,
   Skill,
   Submission,
   ShareLink,
@@ -11,6 +12,7 @@ import {
   WeeklyProject,
 } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
+import seedData from "@/lib/seed/seed_data.json";
 
 interface SkillTrackContextType {
   profile: Profile | null;
@@ -27,7 +29,26 @@ interface SkillTrackContextType {
   toggleProblemSolved: (problemId: string, isSolved: boolean, solutionNotes?: string) => Promise<boolean>;
   toggleDayCompleted: (dayId: string, isCompleted: boolean) => Promise<boolean>;
   updateDayNotes: (dayId: string, notes: string) => Promise<boolean>;
+  updateDayConcepts: (dayId: string, concepts: string) => Promise<boolean>;
+  addProblem: (
+    dayId: string,
+    weekNumber: number,
+    dayNumber: number,
+    problem: { title: string; scenario: string; complete_when: string }
+  ) => Promise<boolean>;
+  updateProblem: (
+    problemId: string,
+    updates: Partial<Pick<Problem, "title" | "scenario" | "complete_when" | "solution_notes">>
+  ) => Promise<boolean>;
+  deleteProblem: (problemId: string) => Promise<boolean>;
+  addProject: (
+    weekId: string,
+    weekNumber: number,
+    project: { title: string; description: string }
+  ) => Promise<boolean>;
   updateProject: (projectId: string, updates: Partial<WeeklyProject>) => Promise<boolean>;
+  deleteProject: (projectId: string) => Promise<boolean>;
+  resetDayToDefault: (weekNumber: number, dayNumber: number) => Promise<boolean>;
   addSkill: (skill: Omit<Skill, "id" | "user_id" | "created_at" | "updated_at">) => Promise<boolean>;
   updateSkill: (id: string, updates: Partial<Skill>) => Promise<boolean>;
   deleteSkill: (id: string) => Promise<boolean>;
@@ -59,7 +80,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   const [submission, setSubmission] = useState<Submission | null>(initialData?.submission || null);
   const [shareLink, setShareLink] = useState<ShareLink | null>(initialData?.shareLink || null);
   const [activities, setActivities] = useState<ActivityLogItem[]>(initialData?.activities || []);
-  
+
   const [loading, setLoading] = useState<boolean>(!initialData);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toISOString());
@@ -87,7 +108,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         return;
       }
 
-      // Fetch Profile
       const { data: profileData } = await supabase
         .from("profiles")
         .select("*")
@@ -121,7 +141,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         }
       }
 
-      // Fetch Weeks with Days, Problems, Projects
       const { data: weeksData } = await supabase
         .from("plan_weeks")
         .select(`
@@ -133,21 +152,21 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         .order("week_number", { ascending: true });
 
       if (weeksData && weeksData.length > 0) {
-        // Sort nested days and problems
         const sortedWeeks = weeksData.map((w: any) => ({
           ...w,
-          days: (w.days || []).sort((a: any, b: any) => a.day_number - b.day_number).map((d: any) => ({
-            ...d,
-            problems: (d.problems || []).sort((a: any, b: any) => a.problem_number - b.problem_number)
-          })),
-          projects: (w.projects || []).sort((a: any, b: any) => a.project_number - b.project_number)
+          days: (w.days || [])
+            .sort((a: any, b: any) => a.day_number - b.day_number)
+            .map((d: any) => ({
+              ...d,
+              problems: (d.problems || []).sort((a: any, b: any) => a.problem_number - b.problem_number),
+            })),
+          projects: (w.projects || []).sort((a: any, b: any) => a.project_number - b.project_number),
         }));
         setWeeks(sortedWeeks);
       } else {
         setWeeks([]);
       }
 
-      // Fetch Skills
       const { data: skillsData } = await supabase
         .from("skills")
         .select("*")
@@ -156,7 +175,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
       if (skillsData) setSkills(skillsData);
 
-      // Fetch Submission
       const { data: subData } = await supabase
         .from("submissions")
         .select("*")
@@ -165,7 +183,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
       if (subData) setSubmission(subData);
 
-      // Fetch Share link
       const { data: linkData } = await supabase
         .from("share_links")
         .select("*")
@@ -176,7 +193,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
       if (linkData) setShareLink(linkData);
 
-      // Fetch Activities
       const { data: actsData } = await supabase
         .from("activity_log")
         .select("*")
@@ -185,7 +201,6 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         .limit(20);
 
       if (actsData) setActivities(actsData);
-
     } catch (err) {
       console.error("Error loading Skill Track data:", err);
     } finally {
@@ -197,12 +212,9 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     loadData();
   }, [loadData]);
 
-  // Actions
   const toggleProblemSolved = async (problemId: string, isSolved: boolean, solutionNotes?: string) => {
     if (isReadOnly) return false;
     setSaveStatus("saving");
-
-    // Optimistic UI update
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
 
@@ -245,7 +257,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       return true;
     } catch (err) {
       console.error("Failed to update problem:", err);
-      setWeeks(previousWeeks); // rollback
+      setWeeks(previousWeeks);
       setSaveStatus("error");
       return false;
     }
@@ -330,6 +342,254 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   };
 
+  const updateDayConcepts = async (dayId: string, concepts: string) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        days: (w.days || []).map((d) =>
+          d.id === dayId ? { ...d, concepts, updated_at: timestamp } : d
+        ),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase
+          .from("plan_days")
+          .update({ concepts, updated_at: timestamp })
+          .eq("id", dayId);
+
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to save day concepts:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const addProblem = async (
+    dayId: string,
+    weekNumber: number,
+    dayNumber: number,
+    problem: { title: string; scenario: string; complete_when: string }
+  ) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+    const newId = crypto.randomUUID();
+
+    const targetWeek = weeks.find((w) => w.week_number === weekNumber);
+    const targetDay = targetWeek?.days?.find((d) => d.id === dayId);
+    const existingNums = (targetDay?.problems || []).map((p) => p.problem_number);
+    const nextNum = Math.max(0, ...existingNums) + 1;
+
+    const newProb: Problem = {
+      id: newId,
+      user_id: profile?.id || "demo-user",
+      day_id: dayId,
+      week_number: weekNumber,
+      day_number: dayNumber,
+      problem_number: nextNum,
+      title: problem.title,
+      scenario: problem.scenario,
+      complete_when: problem.complete_when,
+      is_solved: false,
+      solution_notes: "",
+      solved_at: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+    };
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        days: (w.days || []).map((d) =>
+          d.id === dayId
+            ? { ...d, problems: [...(d.problems || []), newProb] }
+            : d
+        ),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase.from("problems").insert({
+          id: newId,
+          user_id: profile.id,
+          day_id: dayId,
+          week_number: weekNumber,
+          day_number: dayNumber,
+          problem_number: nextNum,
+          title: problem.title,
+          scenario: problem.scenario,
+          complete_when: problem.complete_when,
+          is_solved: false,
+          solution_notes: "",
+        });
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to add problem:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const updateProblem = async (
+    problemId: string,
+    updates: Partial<Pick<Problem, "title" | "scenario" | "complete_when" | "solution_notes">>
+  ) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        days: (w.days || []).map((d) => ({
+          ...d,
+          problems: (d.problems || []).map((p) =>
+            p.id === problemId ? { ...p, ...updates, updated_at: timestamp } : p
+          ),
+        })),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase
+          .from("problems")
+          .update({ ...updates, updated_at: timestamp })
+          .eq("id", problemId);
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to update problem:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const deleteProblem = async (problemId: string) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        days: (w.days || []).map((d) => ({
+          ...d,
+          problems: (d.problems || []).filter((p) => p.id !== problemId),
+        })),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase.from("problems").delete().eq("id", problemId);
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to delete problem:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const addProject = async (
+    weekId: string,
+    weekNumber: number,
+    project: { title: string; description: string }
+  ) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+    const newId = crypto.randomUUID();
+
+    const targetWeek = weeks.find((w) => w.week_number === weekNumber);
+    const existingNums = (targetWeek?.projects || []).map((p) => p.project_number);
+    const nextNum = Math.max(0, ...existingNums) + 1;
+
+    const newProj: WeeklyProject = {
+      id: newId,
+      user_id: profile?.id || "demo-user",
+      week_id: weekId,
+      week_number: weekNumber,
+      project_number: nextNum,
+      title: project.title,
+      description: project.description,
+      is_completed: false,
+      github_url: "",
+      deployed_url: "",
+      notes: "",
+      completed_at: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+    };
+
+    setWeeks((prev) =>
+      prev.map((w) =>
+        w.week_number === weekNumber
+          ? { ...w, projects: [...(w.projects || []), newProj] }
+          : w
+      )
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase.from("weekly_projects").insert({
+          id: newId,
+          user_id: profile.id,
+          week_id: weekId,
+          week_number: weekNumber,
+          project_number: nextNum,
+          title: project.title,
+          description: project.description,
+          is_completed: false,
+          github_url: "",
+          deployed_url: "",
+          notes: "",
+        });
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to add project:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
   const updateProject = async (projectId: string, updates: Partial<WeeklyProject>) => {
     if (isReadOnly) return false;
     setSaveStatus("saving");
@@ -359,6 +619,177 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       return true;
     } catch (err) {
       console.error("Failed to update project:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const deleteProject = async (projectId: string) => {
+    if (isReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        projects: (w.projects || []).filter((p) => p.id !== projectId),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error } = await supabase.from("weekly_projects").delete().eq("id", projectId);
+        if (error) throw error;
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to delete project:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
+  const resetDayToDefault = async (weekNumber: number, dayNumber: number) => {
+    if (isReadOnly) return false;
+    const seedWeek = (seedData as any).weeks?.find((w: any) => w.week_number === weekNumber);
+    const seedDay = seedWeek?.days?.find((d: any) => d.day_number === dayNumber);
+    const targetWeek = weeks.find((w) => w.week_number === weekNumber);
+    const targetDay = targetWeek?.days?.find((d) => d.day_number === dayNumber);
+
+    if (!seedDay || !targetWeek || !targetDay) return false;
+
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    const defaultProblems: Problem[] = (seedDay.problems || []).map((sp: any) => ({
+      id: crypto.randomUUID(),
+      user_id: profile?.id || "demo-user",
+      day_id: targetDay.id,
+      week_number: weekNumber,
+      day_number: dayNumber,
+      problem_number: sp.problem_number,
+      title: sp.title,
+      scenario: sp.scenario,
+      complete_when: sp.complete_when,
+      is_solved: false,
+      solution_notes: "",
+      solved_at: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+    }));
+
+    const defaultProjects: WeeklyProject[] =
+      dayNumber === 7
+        ? (seedWeek.projects || []).map((sp: any) => ({
+            id: crypto.randomUUID(),
+            user_id: profile?.id || "demo-user",
+            week_id: targetWeek.id,
+            week_number: weekNumber,
+            project_number: sp.project_number,
+            title: sp.title,
+            description: sp.description,
+            is_completed: false,
+            github_url: "",
+            deployed_url: "",
+            notes: "",
+            completed_at: null,
+            created_at: timestamp,
+            updated_at: timestamp,
+          }))
+        : targetWeek.projects || [];
+
+    setWeeks((prev) =>
+      prev.map((w) =>
+        w.week_number === weekNumber
+          ? {
+              ...w,
+              days: (w.days || []).map((d) =>
+                d.id === targetDay.id
+                  ? {
+                      ...d,
+                      concepts: seedDay.concepts || "",
+                      problems: dayNumber === 7 ? d.problems : defaultProblems,
+                      updated_at: timestamp,
+                    }
+                  : d
+              ),
+              projects: dayNumber === 7 ? defaultProjects : w.projects,
+            }
+          : w
+      )
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error: dayErr } = await supabase
+          .from("plan_days")
+          .update({ concepts: seedDay.concepts || "", updated_at: timestamp })
+          .eq("id", targetDay.id);
+        if (dayErr) throw dayErr;
+
+        if (dayNumber !== 7) {
+          const { error: delProbErr } = await supabase
+            .from("problems")
+            .delete()
+            .eq("day_id", targetDay.id);
+          if (delProbErr) throw delProbErr;
+
+          if (defaultProblems.length > 0) {
+            const { error: insProbErr } = await supabase.from("problems").insert(
+              defaultProblems.map((p) => ({
+                id: p.id,
+                user_id: profile.id,
+                day_id: p.day_id,
+                week_number: p.week_number,
+                day_number: p.day_number,
+                problem_number: p.problem_number,
+                title: p.title,
+                scenario: p.scenario,
+                complete_when: p.complete_when,
+                is_solved: false,
+                solution_notes: "",
+              }))
+            );
+            if (insProbErr) throw insProbErr;
+          }
+        } else {
+          const { error: delProjErr } = await supabase
+            .from("weekly_projects")
+            .delete()
+            .eq("week_id", targetWeek.id);
+          if (delProjErr) throw delProjErr;
+
+          if (defaultProjects.length > 0) {
+            const { error: insProjErr } = await supabase.from("weekly_projects").insert(
+              defaultProjects.map((pr) => ({
+                id: pr.id,
+                user_id: profile.id,
+                week_id: pr.week_id,
+                week_number: pr.week_number,
+                project_number: pr.project_number,
+                title: pr.title,
+                description: pr.description,
+                is_completed: false,
+                github_url: "",
+                deployed_url: "",
+                notes: "",
+              }))
+            );
+            if (insProjErr) throw insProjErr;
+          }
+        }
+      }
+      setLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to reset day to default:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
       return false;
@@ -533,13 +964,11 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
     try {
       if (profile?.id && !profile.id.startsWith("learner-")) {
-        // Revoke old tokens
         await supabase
           .from("share_links")
           .update({ is_revoked: true })
           .eq("user_id", profile.id);
 
-        // Insert new token
         const { data, error } = await supabase
           .from("share_links")
           .insert({
@@ -605,7 +1034,14 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         toggleProblemSolved,
         toggleDayCompleted,
         updateDayNotes,
+        updateDayConcepts,
+        addProblem,
+        updateProblem,
+        deleteProblem,
+        addProject,
         updateProject,
+        deleteProject,
+        resetDayToDefault,
         addSkill,
         updateSkill,
         deleteSkill,
