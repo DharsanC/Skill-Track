@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 interface StatCardProps {
   title: string;
@@ -23,41 +24,38 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "border-t-2 border-[var(--black)] pt-4 pb-2 bg-[var(--white)] text-[var(--black)]",
-        onClick && "cursor-pointer hover:underline"
+        "rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm transition-colors duration-150",
+        onClick && "cursor-pointer hover:border-[var(--border-strong)]"
       )}
       onClick={onClick}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-bold text-[var(--black)] uppercase tracking-wider leading-[1.4]">
+        <span className="text-[12px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider leading-none">
           {title}
         </span>
-        <Icon className="h-4 w-4 text-[var(--black)] shrink-0" strokeWidth={1.75} />
+        <div className="h-7 w-7 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
+          <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+        </div>
       </div>
 
       <div className="mt-3 flex items-baseline justify-between gap-2">
-        <div className="text-[32px] sm:text-[40px] font-bold leading-[1.1] tracking-tight text-[var(--black)]">
+        <div className="text-[28px] sm:text-[32px] font-bold leading-[1.1] tracking-tight tabular-nums text-[var(--text-primary)]">
           {value}
         </div>
         {badge && (
-          <span className="text-[12px] font-mono font-bold px-2 py-0.5 rounded-lg bg-[var(--black)] text-[var(--white)]">
+          <span className="text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
             {badge}
           </span>
         )}
       </div>
 
       {subtitle && (
-        <p className="mt-2 text-[14px] leading-[1.4] text-[var(--black)]">{subtitle}</p>
+        <p className="mt-1.5 text-[13px] leading-[1.4] text-[var(--text-secondary)]">{subtitle}</p>
       )}
 
       {progressValue !== undefined && (
         <div className="mt-3">
-          <div className="h-2 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] overflow-hidden">
-            <div
-              className="h-full bg-[var(--black)] transition-all duration-200"
-              style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }}
-            />
-          </div>
+          <Progress value={progressValue} className="h-1.5" />
         </div>
       )}
     </div>

@@ -7,18 +7,24 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Badge({ className, variant = "default", ...props }: BadgeProps) {
   const variants = {
-    default: "bg-[var(--white)] text-[var(--black)] border border-[var(--black)] font-medium",
-    secondary: "bg-[var(--white)] text-[var(--black)] border border-[var(--black)] font-medium",
-    outline: "bg-[var(--white)] text-[var(--black)] border border-dashed border-[var(--black)] font-medium",
-    success: "bg-[var(--black)] text-[var(--white)] border border-[var(--black)] font-semibold",
-    warning: "bg-[var(--white)] text-[var(--black)] border-2 border-dashed border-[var(--black)] font-semibold",
-    indigo: "bg-[var(--black)] text-[var(--white)] border border-[var(--black)] font-semibold",
+    default:
+      "bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-medium",
+    secondary:
+      "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-subtle)] font-medium",
+    outline:
+      "bg-transparent text-[var(--text-secondary)] border border-[var(--border-strong)] font-medium",
+    success:
+      "bg-[var(--status-success-soft)] text-[var(--status-success)] border border-[var(--status-success-border)] font-semibold",
+    warning:
+      "bg-[var(--status-warning-soft)] text-[var(--status-warning)] border border-[var(--status-warning-border)] font-semibold",
+    indigo:
+      "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-transparent font-semibold",
   };
 
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-lg px-2.5 py-1 text-[12px] leading-[1.4] transition-colors duration-150",
+        "inline-flex items-center rounded-md px-2.5 py-0.5 text-[12px] leading-[1.4] transition-colors duration-150",
         variants[variant],
         className
       )}

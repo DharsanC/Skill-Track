@@ -94,9 +94,9 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
       description="Track and calibrate your AI Engineer competencies."
     >
       <form onSubmit={handleSubmit}>
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div>
-            <label htmlFor="skill-name" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+            <label htmlFor="skill-name" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
               Skill Name
             </label>
             <Input
@@ -111,14 +111,14 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="skill-category" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+              <label htmlFor="skill-category" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
                 Category
               </label>
               <select
                 id="skill-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+                className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -129,14 +129,14 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
             </div>
 
             <div>
-              <label htmlFor="skill-level" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+              <label htmlFor="skill-level" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
                 Proficiency Level
               </label>
               <select
                 id="skill-level"
                 value={level}
                 onChange={(e) => setLevel(e.target.value as SkillLevel)}
-                className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+                className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
               >
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>
@@ -148,7 +148,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
           </div>
 
           <div>
-            <span className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+            <span className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
               Learning Status
             </span>
             <div className="grid grid-cols-3 gap-2">
@@ -157,10 +157,10 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
                   type="button"
                   key={st}
                   onClick={() => setStatus(st)}
-                  className={`min-h-[44px] px-3 py-2 rounded-lg text-[13px] font-semibold border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)] ${
+                  className={`h-10 px-3 rounded-md text-[13px] font-semibold border text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
                     status === st
-                      ? "bg-[var(--black)] text-[var(--white)] border-[var(--black)]"
-                      : "bg-[var(--white)] text-[var(--black)] border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]"
+                      ? "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-transparent shadow-sm"
+                      : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {st}
@@ -170,7 +170,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
           </div>
 
           <div>
-            <label htmlFor="skill-notes" className="block text-[14px] font-semibold text-[var(--black)] mb-2">
+            <label htmlFor="skill-notes" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
               Notes &amp; References
             </label>
             <Textarea
@@ -182,7 +182,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-6 mt-8 border-t border-[var(--black)]">
+        <div className="flex items-center justify-end gap-2.5 pt-5 mt-6 border-t border-[var(--border-subtle)]">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

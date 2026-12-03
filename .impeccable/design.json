@@ -1,0 +1,35 @@
+{
+  "name": "Skill Track",
+  "world": "precision-computational-notebook",
+  "modes": ["light", "dark"],
+  "typography": {
+    "sans": "Manrope",
+    "mono": "JetBrains Mono"
+  },
+  "tokens": {
+    "light": {
+      "bgCanvas": "#f5f7fa",
+      "bgSurface": "#ffffff",
+      "bgSubtle": "#eef1f6",
+      "bgRail": "#f0f3f8",
+      "textPrimary": "#0f172a",
+      "textSecondary": "#475569",
+      "accentPrimary": "#1d4ed8",
+      "statusSuccess": "#059669",
+      "statusWarning": "#d97706",
+      "statusDanger": "#dc2626"
+    },
+    "dark": {
+      "bgCanvas": "#0b0f17",
+      "bgSurface": "#111827",
+      "bgSubtle": "#182234",
+      "bgRail": "#0e1420",
+      "textPrimary": "#f8fafc",
+      "textSecondary": "#94a3b8",
+      "accentPrimary": "#3b82f6",
+      "statusSuccess": "#10b981",
+      "statusWarning": "#f59e0b",
+      "statusDanger": "#ef4444"
+    }
+  }
+}

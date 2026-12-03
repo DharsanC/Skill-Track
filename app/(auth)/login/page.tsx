@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { TrendingUp, ArrowRight, Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -67,30 +68,37 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
-      {/* Top Bar: Brand top-left */}
-      <header className="w-full px-4 sm:px-6 lg:px-8 pt-6">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] bg-blueprint-grid text-[var(--text-primary)]">
+      {/* Top Bar */}
+      <header className="w-full px-4 sm:px-8 pt-6 flex items-center justify-between">
         <Link
           href="/login"
-          className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+          className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]"
         >
-          <div className="h-9 w-9 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center">
+          <div className="h-9 w-9 rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] shadow-sm flex items-center justify-center">
             <TrendingUp className="h-4 w-4" strokeWidth={2} />
           </div>
-          <span className="text-[18px] font-bold tracking-tight text-[var(--black)]">
-            Skill Track
-          </span>
+          <div>
+            <span className="text-[16px] font-bold tracking-tight text-[var(--text-primary)] block leading-none">
+              Skill Track
+            </span>
+            <span className="text-[11px] font-mono text-[var(--text-muted)] block mt-0.5">
+              12-Week AI Engineer Plan
+            </span>
+          </div>
         </Link>
+
+        <ThemeToggle />
       </header>
 
-      {/* Centered Login Form */}
+      {/* Centered Login Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-12 sm:px-6">
-        <div className="w-full max-w-[400px]">
-          <div className="text-center mb-8">
-            <h1 className="text-[28px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
+        <div className="w-full max-w-[420px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-md">
+          <div className="mb-6">
+            <h1 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--text-primary)]">
               Welcome back
             </h1>
-            <p className="text-[16px] leading-[1.6] text-[var(--black)] mt-2">
+            <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)] mt-1.5">
               Sign in to continue your 12-week AI Engineer roadmap.
             </p>
           </div>
@@ -98,77 +106,75 @@ export default function LoginPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-6 p-4 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] text-[14px] leading-[1.4] flex items-start gap-3"
+              className="mb-5 p-3.5 rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-soft)] text-[var(--status-danger)] text-[13px] leading-[1.45] flex items-start gap-2.5"
             >
-              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" strokeWidth={1.75} />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={2} />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <form onSubmit={handleLogin}>
-            <div className="space-y-6">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-[14px] font-semibold leading-[1.4] text-[var(--black)] mb-2"
-                >
-                  Email address
-                </label>
-                <div className="relative">
-                  <Mail
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]"
-                    strokeWidth={1.75}
-                  />
-                  <Input
-                    id="login-email"
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-11"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-[14px] font-semibold leading-[1.4] text-[var(--black)] mb-2"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]"
-                    strokeWidth={1.75}
-                  />
-                  <Input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-11 pr-12"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
-                    ) : (
-                      <Eye className="h-4 w-4" strokeWidth={1.75} />
-                    )}
-                  </button>
-                </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
+              >
+                Email address
+              </label>
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                  strokeWidth={1.75}
+                />
+                <Input
+                  id="login-email"
+                  type="email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10"
+                />
               </div>
             </div>
 
-            <div className="mt-8">
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                  strokeWidth={1.75}
+                />
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2">
               <Button type="submit" size="lg" className="w-full" isLoading={loading}>
                 Sign in <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
               </Button>

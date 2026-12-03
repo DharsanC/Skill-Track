@@ -47,20 +47,20 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
 
   if (!isValid) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[var(--white)] text-[var(--black)]">
-        <div className="max-w-md w-full text-center space-y-6 p-8 rounded-lg border-2 border-[var(--black)] bg-[var(--white)]">
-          <div className="h-12 w-12 rounded-lg bg-[var(--black)] text-[var(--white)] mx-auto flex items-center justify-center">
-            <Lock className="h-6 w-6" strokeWidth={1.75} />
+      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[var(--bg-canvas)] bg-blueprint-grid text-[var(--text-primary)]">
+        <div className="max-w-md w-full text-center space-y-5 p-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-md">
+          <div className="h-12 w-12 rounded-lg bg-[var(--status-danger-soft)] text-[var(--status-danger)] border border-[var(--status-danger-border)] mx-auto flex items-center justify-center">
+            <Lock className="h-5 w-5" strokeWidth={2} />
           </div>
           <div className="space-y-2">
-            <h1 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
+            <h1 className="text-[20px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)]">
               Invalid or Revoked Share Link
             </h1>
-            <p className="text-base leading-[1.6] text-[var(--black)]">
+            <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
               This mentor share link has expired, been revoked by the learner, or is invalid. Contact the learner for a new link.
             </p>
           </div>
-          <div className="pt-2">
+          <div className="pt-1">
             <Link href="/login">
               <Button variant="outline" className="w-full sm:w-auto">
                 Return to Login
@@ -74,10 +74,10 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
 
   return (
     <SkillTrackProvider initialData={initialData} isReadOnly={true}>
-      <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)] overflow-x-hidden">
+      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
         <ReadOnlyBanner learnerName={learnerName} />
 
-        <div className="flex-1 flex flex-col min-w-0 md:pl-[72px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="flex-1 flex flex-col min-w-0 md:pl-[72px] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
           <Sidebar isReadOnly={true} shareToken={token} />
 
           <main className="flex-1">{children}</main>

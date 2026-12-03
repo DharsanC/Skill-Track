@@ -71,26 +71,27 @@ export default function ProgressPage() {
   }, {} as Record<string, typeof skills>);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Header title="Progress & Analytics" />
 
-      <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 max-w-[1200px] w-full mx-auto space-y-12 lg:space-y-16">
+      <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Page Heading */}
-        <section className="space-y-2 max-w-[65ch]">
-          <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.2] tracking-tight text-[var(--black)]">
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm">
+          <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
             Progress &amp; Analytics
           </h1>
-          <p className="text-[16px] leading-[1.6] text-[var(--black)]">
+          <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)] mt-1.5 max-w-[65ch]">
             Track your 84-day completion pace, problem-solving consistency, and competency growth.
           </p>
         </section>
 
-        {/* 01: Top Summary Figures */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {/* Top Summary Figures */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             title="Overall Completion"
             value={`${overallPercentage}%`}
             subtitle={`${completedDays} of 84 days`}
+            progressValue={overallPercentage}
             icon={TrendingUp}
           />
           <StatCard
@@ -103,55 +104,55 @@ export default function ProgressPage() {
             title="Problems Solved"
             value={`${solvedProblems}/144`}
             subtitle={`${Math.round((solvedProblems / totalProblems) * 100)}% solved`}
+            progressValue={(solvedProblems / totalProblems) * 100}
             icon={Code2}
           />
           <StatCard
             title="Weekly Projects"
             value={`${completedProjects}/36`}
             subtitle={`${totalProjects - completedProjects} remaining`}
+            progressValue={(completedProjects / totalProjects) * 100}
             icon={Award}
           />
         </section>
 
-        {/* 02: Completion Trajectory Chart */}
-        <section className="border-t-2 border-[var(--black)] pt-8 space-y-6">
+        {/* Completion Trajectory Chart */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-baseline gap-3">
-                <span className="text-[13px] font-mono font-bold text-[var(--black)]">01</span>
-                <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5" strokeWidth={1.75} />
-                  12-Week Completion Trajectory
-                </h2>
-              </div>
-              <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+            <div className="space-y-1">
+              <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
+                12-Week Completion Trajectory
+              </h2>
+              <p className="text-[13px] text-[var(--text-secondary)] max-w-[65ch]">
                 Cumulative completed days compared against the target 84-day roadmap pace.
               </p>
             </div>
-            <div className="flex items-center gap-4 text-[13px] font-medium text-[var(--black)] shrink-0">
+            <div className="flex items-center gap-4 text-[12px] font-medium text-[var(--text-secondary)] shrink-0">
               <span className="flex items-center gap-2">
-                <span className="w-4 border-t-2 border-dashed border-[var(--black)] inline-block" /> Target Pace
+                <span className="w-4 border-t-2 border-dashed border-[var(--text-muted)] inline-block" /> Target Pace
               </span>
-              <span className="flex items-center gap-2 font-bold">
-                <span className="w-4 border-t-2 border-[var(--black)] inline-block" /> Your Progress
+              <span className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                <span className="w-4 border-t-2 border-[var(--accent-primary)] inline-block" /> Your Progress
               </span>
             </div>
           </div>
 
           {weeks.length === 0 ? (
-            <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-2">
-              <p className="text-[16px] font-bold text-[var(--black)]">No trajectory data yet</p>
-              <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+            <div className="py-10 text-center space-y-1.5 border-t border-[var(--border-subtle)]">
+              <p className="text-[15px] font-bold text-[var(--text-primary)]">No trajectory data yet</p>
+              <p className="text-[13px] text-[var(--text-secondary)]">
                 Sign in with a seeded account to track your 12-week completion curve.
               </p>
             </div>
           ) : (
             <div className="h-64 w-full overflow-x-auto">
-              <svg className="w-full h-full min-w-[420px]" viewBox="0 0 600 220" preserveAspectRatio="none">
+              <svg className="w-full h-full min-w-[440px]" viewBox="0 0 600 225" preserveAspectRatio="none">
                 <defs>
-                  <pattern id="bwHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-                    <line x1="0" y1="0" x2="0" y2="6" stroke="#000000" strokeWidth="1.5" />
-                  </pattern>
+                  <linearGradient id="progressArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.01" />
+                  </linearGradient>
                 </defs>
 
                 {[0, 50, 100, 150, 200].map((y, idx) => (
@@ -161,8 +162,8 @@ export default function ProgressPage() {
                     y1={y + 10}
                     x2="580"
                     y2={y + 10}
-                    stroke="#000000"
-                    strokeDasharray="2 6"
+                    stroke="var(--border-subtle)"
+                    strokeDasharray="3 5"
                     strokeWidth="1"
                   />
                 ))}
@@ -172,7 +173,7 @@ export default function ProgressPage() {
                   y1="210"
                   x2="580"
                   y2="10"
-                  stroke="#000000"
+                  stroke="var(--text-muted)"
                   strokeDasharray="6 4"
                   strokeWidth="1.5"
                 />
@@ -195,11 +196,11 @@ export default function ProgressPage() {
 
                   return (
                     <>
-                      <polygon points={areaPoints.join(" ")} fill="url(#bwHatch)" />
+                      <polygon points={areaPoints.join(" ")} fill="url(#progressArea)" />
                       <polyline
                         points={`40,210 ${points.join(" ")}`}
                         fill="none"
-                        stroke="#000000"
+                        stroke="var(--accent-primary)"
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -212,8 +213,8 @@ export default function ProgressPage() {
                             cx={px}
                             cy={py}
                             r="4"
-                            fill="#000000"
-                            stroke="#FFFFFF"
+                            fill="var(--accent-primary)"
+                            stroke="var(--bg-surface)"
                             strokeWidth="2"
                           />
                         );
@@ -228,9 +229,9 @@ export default function ProgressPage() {
                     <text
                       key={w.week_number}
                       x={x}
-                      y="218"
+                      y="221"
                       textAnchor="middle"
-                      fill="#000000"
+                      fill="var(--text-muted)"
                       className="text-[10px] font-mono font-semibold"
                     >
                       W{w.week_number}
@@ -242,40 +243,39 @@ export default function ProgressPage() {
           )}
         </section>
 
-        {/* 03: Weekly Milestones Breakdown */}
-        <section className="border-t-2 border-[var(--black)] pt-8 space-y-6">
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-3">
-              <span className="text-[13px] font-mono font-bold text-[var(--black)]">02</span>
-              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)]">
-                Weekly Milestones Breakdown
-              </h2>
-            </div>
-            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+        {/* Weekly Milestones Breakdown */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm space-y-5">
+          <div>
+            <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)]">
+              Weekly Milestones Breakdown
+            </h2>
+            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               Completion percentage for each of the 12 roadmap weeks.
             </p>
           </div>
 
           {weeks.length === 0 ? (
-            <p className="text-[14px] text-[var(--black)]">No weekly milestones recorded yet.</p>
+            <p className="text-[13px] text-[var(--text-secondary)]">No weekly milestones recorded yet.</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-5">
               {weeks.map((w) => {
                 const daysDone = (w.days || []).filter((d) => d.is_completed).length;
                 const pct = Math.round((daysDone / 7) * 100);
                 const isCurrent = w.week_number === curWeek;
 
                 return (
-                  <div key={w.week_number} className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-[14px] leading-[1.4]">
+                  <div key={w.week_number} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-bold text-[var(--black)] shrink-0">
+                        <span className="font-mono tabular-nums font-bold text-[var(--text-primary)] shrink-0">
                           W{w.week_number.toString().padStart(2, "0")}
                         </span>
-                        <span className="text-[var(--black)] truncate">{w.title}</span>
+                        <span className="text-[var(--text-secondary)] truncate">{w.title}</span>
                         {isCurrent && <Badge variant="indigo">Current</Badge>}
                       </div>
-                      <span className="font-mono font-bold text-[var(--black)] shrink-0">{pct}%</span>
+                      <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)] shrink-0">
+                        {pct}%
+                      </span>
                     </div>
                     <Progress value={pct} />
                   </div>
@@ -285,62 +285,64 @@ export default function ProgressPage() {
           )}
         </section>
 
-        {/* 04: Categorized Competency Progress (Ruled Rows) */}
-        <section className="border-t-2 border-[var(--black)] pt-8 space-y-8">
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-3">
-              <span className="text-[13px] font-mono font-bold text-[var(--black)]">03</span>
-              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
-                <Sparkles className="h-5 w-5" strokeWidth={1.75} />
-                Categorized Competency Progress
-              </h2>
-            </div>
-            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+        {/* Categorized Competency Progress */}
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
+              Categorized Competency Progress
+            </h2>
+            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               Mastery status across your tracked AI Engineer skill categories.
             </p>
           </div>
 
           {skills.length === 0 ? (
-            <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-2">
-              <p className="text-[16px] font-bold text-[var(--black)]">No skills tracked yet</p>
-              <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-1.5 shadow-sm">
+              <p className="text-[15px] font-bold text-[var(--text-primary)]">No skills tracked yet</p>
+              <p className="text-[13px] text-[var(--text-secondary)]">
                 Add skills in the Skills section to see your category breakdown here.
               </p>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {Object.entries(skillsByCategory).map(([category, catSkills]) => {
                 const completedCount = catSkills.filter((s) => s.status === "Completed").length;
                 const catPct = Math.round((completedCount / catSkills.length) * 100);
 
                 return (
-                  <div key={category} className="space-y-3">
-                    <div className="flex items-center justify-between text-[14px] leading-[1.4]">
-                      <h3 className="text-[18px] font-bold text-[var(--black)]">{category}</h3>
-                      <span className="font-mono font-semibold text-[var(--black)]">
-                        {completedCount} / {catSkills.length} ({catPct}%)
+                  <div
+                    key={category}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden"
+                  >
+                    <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 flex items-center justify-between">
+                      <h3 className="text-[14px] font-bold text-[var(--text-primary)]">{category}</h3>
+                      <span className="text-[12px] font-mono tabular-nums font-semibold text-[var(--text-secondary)]">
+                        {completedCount}/{catSkills.length} ({catPct}%)
                       </span>
                     </div>
 
-                    <div className="border-t border-b border-[var(--black)] divide-y divide-[var(--black)]">
+                    <div className="divide-y divide-[var(--border-subtle)]">
                       {catSkills.map((sk) => (
                         <div
                           key={sk.id}
-                          className="py-4 min-h-[56px] flex items-center justify-between gap-4"
+                          className="px-5 py-3 flex items-center justify-between gap-4"
                         >
                           <div className="min-w-0">
-                            <span className="text-[16px] font-semibold text-[var(--black)] block truncate">
+                            <span className="text-[14px] font-semibold text-[var(--text-primary)] block truncate">
                               {sk.name}
                             </span>
-                            <span className="text-[12px] font-mono text-[var(--black)]">{sk.level}</span>
+                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                              {sk.level}
+                            </span>
                           </div>
                           <Badge
                             variant={
                               sk.status === "Completed"
                                 ? "success"
                                 : sk.status === "In Progress"
-                                ? "default"
-                                : "outline"
+                                ? "indigo"
+                                : "secondary"
                             }
                             className="shrink-0"
                           >

@@ -3,25 +3,99 @@
 @tailwind utilities;
 
 :root {
-  --black: #000000;
-  --white: #ffffff;
+  --bg-canvas: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef1f6;
+  --bg-muted: #e2e8f0;
+  --bg-rail: #f0f3f8;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
+  --accent-primary-soft: #eff6ff;
+  --accent-primary-fg: #ffffff;
+
+  --status-success: #059669;
+  --status-success-soft: #ecfdf5;
+  --status-success-border: #a7f3d0;
+
+  --status-warning: #d97706;
+  --status-warning-soft: #fffbeb;
+  --status-warning-border: #fde68a;
+
+  --status-danger: #dc2626;
+  --status-danger-soft: #fef2f2;
+  --status-danger-border: #fecaca;
+
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 32px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+
+  /* Legacy aliases kept for smooth migration */
+  --black: var(--text-primary);
+  --white: var(--bg-surface);
+}
+
+.dark {
+  --bg-canvas: #0b0f17;
+  --bg-surface: #111827;
+  --bg-subtle: #182234;
+  --bg-muted: #1e293b;
+  --bg-rail: #0e1420;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-primary-soft: rgba(59, 130, 246, 0.14);
+  --accent-primary-fg: #ffffff;
+
+  --status-success: #10b981;
+  --status-success-soft: rgba(16, 185, 129, 0.14);
+  --status-success-border: rgba(16, 185, 129, 0.35);
+
+  --status-warning: #f59e0b;
+  --status-warning-soft: rgba(245, 158, 11, 0.14);
+  --status-warning-border: rgba(245, 158, 11, 0.35);
+
+  --status-danger: #ef4444;
+  --status-danger-soft: rgba(239, 68, 68, 0.14);
+  --status-danger-border: rgba(239, 68, 68, 0.35);
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 20px 40px -10px rgba(0, 0, 0, 0.65), 0 6px 16px -4px rgba(0, 0, 0, 0.4);
+
+  --black: var(--text-primary);
+  --white: var(--bg-surface);
 }
 
 @layer base {
   * {
-    border-color: var(--black);
+    border-color: var(--border-subtle);
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--white);
-    color: var(--black);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
-    background-color: var(--white);
-    color: var(--black);
-    font-size: 16px;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: 15px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -29,27 +103,19 @@
   }
 
   ::selection {
-    background-color: var(--black);
-    color: var(--white);
+    background-color: var(--accent-primary);
+    color: var(--accent-primary-fg);
   }
 }
 
-/* Monochrome progress & status patterns (strictly #000000 and #FFFFFF) */
-.pattern-hatch {
-  background-color: var(--white);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--black) 0px,
-    var(--black) 2px,
-    var(--white) 2px,
-    var(--white) 6px
-  );
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.pattern-dots {
-  background-color: var(--white);
-  background-image: radial-gradient(var(--black) 1.5px, var(--white) 1.5px);
-  background-size: 8px 8px;
+/* Subtle blueprint dot-grid background utility */
+.bg-blueprint-grid {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 /* Hidden scrollbar utility for horizontal bottom navigation */
@@ -61,17 +127,20 @@
   scrollbar-width: none;
 }
 
-/* Strictly black and white scrollbars */
+/* Custom themed scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--white);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--black);
+  background: var(--border-strong);
   border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

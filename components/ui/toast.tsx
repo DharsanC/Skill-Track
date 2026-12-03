@@ -69,24 +69,34 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-start p-4 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] text-[14px] leading-[1.4] transition-all duration-150"
+              "pointer-events-auto flex items-start p-3.5 rounded-lg border bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-md text-[14px] leading-[1.4] transition-all duration-150",
+              t.type === "success" && "border-[var(--status-success-border)]",
+              t.type === "error" && "border-[var(--status-danger-border)]",
+              t.type === "info" && "border-[var(--border-subtle)]"
             )}
           >
-            <div className="mr-3 mt-0.5 shrink-0 text-[var(--black)]">
+            <div
+              className={cn(
+                "mr-3 mt-0.5 shrink-0",
+                t.type === "success" && "text-[var(--status-success)]",
+                t.type === "error" && "text-[var(--status-danger)]",
+                t.type === "info" && "text-[var(--accent-primary)]"
+              )}
+            >
               {t.type === "success" && <CheckCircle2 className="h-4 w-4" strokeWidth={2} />}
               {t.type === "error" && <AlertCircle className="h-4 w-4" strokeWidth={2} />}
               {t.type === "info" && <Info className="h-4 w-4" strokeWidth={2} />}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-bold text-[14px] text-[var(--black)]">{t.title}</div>
+              <div className="font-semibold text-[14px] text-[var(--text-primary)]">{t.title}</div>
               {t.message && (
-                <div className="text-[13px] text-[var(--black)] mt-1 leading-[1.4]">{t.message}</div>
+                <div className="text-[13px] text-[var(--text-secondary)] mt-0.5 leading-[1.4]">{t.message}</div>
               )}
             </div>
             <button
               onClick={() => removeToast(t.id)}
               aria-label="Dismiss notification"
-              className="ml-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg border border-transparent hover:border-[var(--black)] text-[var(--black)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
+              className="ml-2 h-7 w-7 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />
             </button>

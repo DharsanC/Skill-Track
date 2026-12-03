@@ -91,18 +91,18 @@ export default function SkillsPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Header title="Skills Inventory" />
 
-      <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 max-w-[1200px] w-full mx-auto space-y-12">
-        {/* Editorial Page Header */}
-        <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b-2 border-[var(--black)] pb-8">
-          <div className="space-y-2 max-w-[65ch]">
-            <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.2] tracking-tight text-[var(--black)] flex items-center gap-3">
-              <Sparkles className="h-7 w-7 shrink-0" strokeWidth={1.75} />
+      <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
+        {/* Page Header */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-[65ch]">
+            <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
+              <Sparkles className="h-6 w-6 text-[var(--accent-primary)] shrink-0" strokeWidth={2} />
               Skills &amp; Competencies
             </h1>
-            <p className="text-[16px] leading-[1.6] text-[var(--black)]">
+            <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)]">
               Add, edit, or calibrate skills to match your target AI Engineer role.
             </p>
           </div>
@@ -115,18 +115,18 @@ export default function SkillsPage() {
           )}
         </section>
 
-        {/* Unboxed Search & Filter Bar */}
-        <section aria-label="Filter skills" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Search & Filter Bar */}
+        <section aria-label="Filter skills" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--black)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
               strokeWidth={1.75}
             />
             <Input
               placeholder="Search skills by name or keyword..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-11"
+              className="pl-10"
             />
           </div>
 
@@ -135,7 +135,7 @@ export default function SkillsPage() {
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+              className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -150,7 +150,7 @@ export default function SkillsPage() {
               aria-label="Filter by status"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="flex h-12 w-full rounded-lg border border-[var(--black)] bg-[var(--white)] px-4 py-2 text-[16px] text-[var(--black)] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+              className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
             >
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
@@ -160,25 +160,25 @@ export default function SkillsPage() {
           </div>
         </section>
 
-        {/* Skills Ruled List */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between text-[13px] font-mono font-bold text-[var(--black)]">
-            <span>01 • TRACKED COMPETENCIES</span>
+        {/* Skills Table / List */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 flex items-center justify-between text-[12px] font-mono tabular-nums font-semibold text-[var(--text-secondary)]">
+            <span>TRACKED COMPETENCIES</span>
             <span>{filteredSkills.length} shown</span>
           </div>
 
           {filteredSkills.length === 0 ? (
-            <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-3">
-              <h2 className="text-[20px] font-bold leading-[1.3] text-[var(--black)]">
+            <div className="p-10 text-center space-y-3">
+              <h2 className="text-[17px] font-bold text-[var(--text-primary)]">
                 {skills.length === 0 ? "No skills added yet" : "No matching skills"}
               </h2>
-              <p className="text-[16px] leading-[1.6] text-[var(--black)] max-w-[55ch] mx-auto">
+              <p className="text-[14px] text-[var(--text-secondary)] max-w-[50ch] mx-auto">
                 {skills.length === 0
                   ? "Create your first skill to begin tracking your competency levels."
                   : "Adjust your search query, category, or status filter to view skills."}
               </p>
               {!isReadOnly && skills.length === 0 && (
-                <div className="pt-2">
+                <div className="pt-1">
                   <Button onClick={handleOpenAdd}>
                     <Plus className="h-4 w-4 mr-2" strokeWidth={2} />
                     Add Custom Skill
@@ -187,31 +187,31 @@ export default function SkillsPage() {
               )}
             </div>
           ) : (
-            <div className="border-t border-b border-[var(--black)] divide-y divide-[var(--black)]">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {filteredSkills.map((skill) => (
                 <div
                   key={skill.id}
-                  className="py-4 min-h-[56px] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[var(--bg-subtle)]/50 transition-colors"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h3 className="text-[15px] font-bold leading-[1.3] text-[var(--text-primary)]">
                         {skill.name}
                       </h3>
-                      <span className="text-[12px] font-mono uppercase tracking-wider font-semibold text-[var(--black)]">
+                      <Badge variant="outline" className="text-[11px]">
                         {skill.category}
-                      </span>
+                      </Badge>
                     </div>
                     {skill.notes && (
-                      <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+                      <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)] max-w-[65ch]">
                         {skill.notes}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-4 shrink-0">
-                    <span className="text-[13px] font-mono text-[var(--black)]">
-                      Level: <strong className="font-bold">{skill.level}</strong>
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    <span className="text-[12px] font-mono text-[var(--text-secondary)]">
+                      Level: <strong className="font-semibold text-[var(--text-primary)]">{skill.level}</strong>
                     </span>
 
                     <Badge
@@ -219,17 +219,17 @@ export default function SkillsPage() {
                         skill.status === "Completed"
                           ? "success"
                           : skill.status === "In Progress"
-                          ? "default"
-                          : "outline"
+                          ? "indigo"
+                          : "secondary"
                       }
                     >
                       {skill.status}
                     </Badge>
 
                     {!isReadOnly && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 pl-1">
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="icon"
                           onClick={() => handleOpenEdit(skill)}
                           title="Edit Skill"
@@ -238,11 +238,12 @@ export default function SkillsPage() {
                           <Edit2 className="h-4 w-4" strokeWidth={1.75} />
                         </Button>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="icon"
                           onClick={() => handleDeleteSkill(skill)}
                           title="Delete Skill"
                           aria-label={`Delete ${skill.name}`}
+                          className="hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-soft)]"
                         >
                           <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                         </Button>

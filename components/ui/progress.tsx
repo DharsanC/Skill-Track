@@ -16,13 +16,13 @@ export function Progress({ value, className, indicatorClassName, ...props }: Pro
       aria-valuemin={0}
       aria-valuemax={100}
       className={cn(
-        "relative h-3 w-full overflow-hidden rounded-lg border border-[var(--black)] bg-[var(--white)]",
+        "relative h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]",
         className
       )}
       {...props}
     >
       <div
-        className={cn("h-full bg-[var(--black)] transition-all duration-200", indicatorClassName)}
+        className={cn("h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300", indicatorClassName)}
         style={{ width: `${clamped}%` }}
       />
     </div>

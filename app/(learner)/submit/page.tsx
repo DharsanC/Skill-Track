@@ -87,40 +87,33 @@ export default function SubmitPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <Header title="Submission & Deliverables" />
 
-      <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 max-w-[1200px] w-full mx-auto space-y-12 lg:space-y-16">
-        {/* Page Heading */}
-        <section className="space-y-2 max-w-[65ch]">
-          <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.2] tracking-tight text-[var(--black)]">
-            Portfolio &amp; Deliverables
-          </h1>
-          <p className="text-[16px] leading-[1.6] text-[var(--black)]">
-            Provide verifiable GitHub repositories, deployed applications, and your strategic reflection for mentor review.
-          </p>
-        </section>
-
-        {/* Deliberate Emphasis Block: Status Banner */}
-        <section className="rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
+        {/* Page Heading + Status Banner */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-[65ch]">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant={submission?.status === "submitted" ? "success" : "warning"}>
                 {submission?.status === "submitted"
                   ? "Official Submission: Submitted"
                   : submission
-                  ? "Current Status: Draft in Progress"
+                  ? "Status: Draft in Progress"
                   : "Not Initialized"}
               </Badge>
               {submission?.submitted_at && (
-                <span className="text-[13px] font-mono text-[var(--black)]">
-                  Submitted on {formatDate(submission.submitted_at)} at {formatTime(submission.submitted_at)}
+                <span className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
+                  Submitted {formatDate(submission.submitted_at)} at {formatTime(submission.submitted_at)}
                 </span>
               )}
             </div>
-            <h2 className="text-[22px] font-bold leading-[1.3] text-[var(--black)]">
-              Mentor Review Readiness
-            </h2>
+            <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
+              Portfolio &amp; Deliverables
+            </h1>
+            <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)]">
+              Provide verifiable GitHub repositories, deployed applications, and your strategic reflection for mentor review.
+            </p>
           </div>
 
           {!isReadOnly && (
@@ -143,18 +136,20 @@ export default function SubmitPage() {
           )}
         </section>
 
-        {/* 01: Deliverables Overview Figures */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        {/* Deliverables Overview */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             title="Completed Tasks"
             value={`${completedProjectsCount}/36`}
             subtitle="Weekly synthesis projects"
+            progressValue={(completedProjectsCount / 36) * 100}
             icon={CheckCircle2}
           />
           <StatCard
             title="Repositories Provided"
             value={`${projectsWithRepos}/36`}
             subtitle="Verified GitHub URLs"
+            progressValue={(projectsWithRepos / 36) * 100}
             icon={Github}
           />
           <StatCard
@@ -165,31 +160,28 @@ export default function SubmitPage() {
           />
         </section>
 
-        {/* 02: Reflection Notes */}
-        <section className="border-t-2 border-[var(--black)] pt-8 space-y-6">
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-3">
-              <span className="text-[13px] font-mono font-bold text-[var(--black)]">01</span>
-              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
-                <FileText className="h-5 w-5" strokeWidth={1.75} />
-                Strategic Notes &amp; Execution Plan
-              </h2>
-            </div>
-            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+        {/* Reflection Notes */}
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm space-y-5">
+          <div className="space-y-1">
+            <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
+              Strategic Notes &amp; Execution Plan
+            </h2>
+            <p className="text-[13px] text-[var(--text-secondary)] max-w-[65ch]">
               Summarize your technical choices, core focus areas, and time allocation across the curriculum.
             </p>
           </div>
 
-          <div className="space-y-6 max-w-3xl">
+          <div className="space-y-5 max-w-3xl">
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="skills-note"
-                  className="text-[14px] font-semibold leading-[1.4] text-[var(--black)]"
+                  className="text-[13px] font-semibold text-[var(--text-primary)]"
                 >
                   Brief Note on Chosen Skills &amp; Specialization
                 </label>
-                <span className="font-mono text-[12px] text-[var(--black)]">
+                <span className="font-mono tabular-nums text-[12px] text-[var(--text-muted)]">
                   {skillsNote.length} / 1000
                 </span>
               </div>
@@ -205,14 +197,14 @@ export default function SubmitPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="plan-note"
-                  className="text-[14px] font-semibold leading-[1.4] text-[var(--black)]"
+                  className="text-[13px] font-semibold text-[var(--text-primary)]"
                 >
                   12-Week Roadmap Reflection &amp; Execution Plan
                 </label>
-                <span className="font-mono text-[12px] text-[var(--black)]">
+                <span className="font-mono tabular-nums text-[12px] text-[var(--text-muted)]">
                   {planNote.length} / 1000
                 </span>
               </div>
@@ -228,7 +220,7 @@ export default function SubmitPage() {
             </div>
 
             {!isReadOnly && (
-              <div className="pt-2">
+              <div>
                 <Button onClick={handleSaveNotes} isLoading={isSaving}>
                   <Save className="h-4 w-4 mr-2" strokeWidth={1.75} /> Save Reflection Notes
                 </Button>
@@ -237,65 +229,65 @@ export default function SubmitPage() {
           </div>
         </section>
 
-        {/* 03: Per-Week Project Deliverables (Ruled Rows) */}
-        <section className="border-t-2 border-[var(--black)] pt-8 space-y-8">
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-3">
-              <span className="text-[13px] font-mono font-bold text-[var(--black)]">02</span>
-              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
-                <FolderGit2 className="h-5 w-5" strokeWidth={1.75} />
-                Weekly Project Deliverables (Weeks 1 to 12)
-              </h2>
-            </div>
-            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+        {/* Per-Week Project Deliverables */}
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+              <FolderGit2 className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
+              Weekly Project Deliverables (Weeks 1 to 12)
+            </h2>
+            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5 max-w-[65ch]">
               Each project accepts a verified GitHub repository and optional deployment link upon completion.
             </p>
           </div>
 
           {weeks.length === 0 ? (
-            <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-2">
-              <p className="text-[16px] font-bold text-[var(--black)]">No weekly projects loaded</p>
-              <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-1.5 shadow-sm">
+              <p className="text-[15px] font-bold text-[var(--text-primary)]">No weekly projects loaded</p>
+              <p className="text-[13px] text-[var(--text-secondary)]">
                 Sign in with a seeded learner account to manage your 36 weekly project links.
               </p>
             </div>
           ) : (
-            <div className="space-y-12">
+            <div className="space-y-4">
               {weeks.map((week) => (
-                <div key={week.id} className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--black)] pb-3">
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-bold text-[14px] text-[var(--black)]">
-                        Week {week.week_number.toString().padStart(2, "0")}
+                <div
+                  key={week.id}
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden"
+                >
+                  <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono tabular-nums font-bold text-[12px] px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                        W{week.week_number.toString().padStart(2, "0")}
                       </span>
-                      <h3 className="text-[18px] font-bold text-[var(--black)]">{week.title}</h3>
+                      <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{week.title}</h3>
                     </div>
-                    <span className="text-[13px] font-mono font-semibold text-[var(--black)]">
+                    <span className="text-[12px] font-mono tabular-nums font-semibold text-[var(--text-secondary)]">
                       {(week.projects || []).filter((p) => p.is_completed).length} / 3 Complete
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[var(--black)] border-b border-[var(--black)]">
+                  <div className="divide-y divide-[var(--border-subtle)]">
                     {(week.projects || []).map((proj) => (
-                      <div key={proj.id} className="py-6 space-y-4">
+                      <div key={proj.id} className="p-5 space-y-4">
                         <div className="flex items-start justify-between gap-4">
                           <div className="space-y-1 max-w-[65ch]">
-                            <span className="text-[16px] font-bold text-[var(--black)] block">
+                            <span className="text-[15px] font-bold text-[var(--text-primary)] block">
                               {proj.title}
                             </span>
-                            <span className="text-[14px] leading-[1.6] text-[var(--black)] block">
+                            <span className="text-[13px] leading-[1.55] text-[var(--text-secondary)] block">
                               {proj.description}
                             </span>
                           </div>
-                          <Badge variant={proj.is_completed ? "success" : "outline"} className="shrink-0">
+                          <Badge variant={proj.is_completed ? "success" : "secondary"} className="shrink-0">
                             {proj.is_completed ? "Completed" : "Optional until done"}
                           </Badge>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                            <label className="text-[13px] font-semibold text-[var(--black)] flex items-center mb-2">
-                              <Github className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> GitHub Repo URL
+                            <label className="text-[12px] font-semibold text-[var(--text-primary)] flex items-center mb-1.5">
+                              <Github className="h-3.5 w-3.5 mr-1.5 text-[var(--text-muted)]" strokeWidth={1.75} /> GitHub Repo URL
                             </label>
                             {isReadOnly ? (
                               proj.github_url ? (
@@ -303,13 +295,13 @@ export default function SubmitPage() {
                                   href={proj.github_url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[14px] font-medium text-[var(--black)] underline inline-flex items-center break-all"
+                                  className="text-[13px] font-medium text-[var(--accent-primary)] hover:underline inline-flex items-center break-all"
                                 >
                                   {proj.github_url}{" "}
                                   <ExternalLink className="h-3.5 w-3.5 ml-1.5 shrink-0" strokeWidth={1.75} />
                                 </a>
                               ) : (
-                                <span className="text-[14px] text-[var(--black)]">None submitted</span>
+                                <span className="text-[13px] text-[var(--text-muted)]">None submitted</span>
                               )
                             ) : (
                               <Input
@@ -322,8 +314,8 @@ export default function SubmitPage() {
                           </div>
 
                           <div>
-                            <label className="text-[13px] font-semibold text-[var(--black)] flex items-center mb-2">
-                              <Globe className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> Deployed Link / Demo
+                            <label className="text-[12px] font-semibold text-[var(--text-primary)] flex items-center mb-1.5">
+                              <Globe className="h-3.5 w-3.5 mr-1.5 text-[var(--text-muted)]" strokeWidth={1.75} /> Deployed Link / Demo
                             </label>
                             {isReadOnly ? (
                               proj.deployed_url ? (
@@ -331,13 +323,13 @@ export default function SubmitPage() {
                                   href={proj.deployed_url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-[14px] font-medium text-[var(--black)] underline inline-flex items-center break-all"
+                                  className="text-[13px] font-medium text-[var(--accent-primary)] hover:underline inline-flex items-center break-all"
                                 >
                                   {proj.deployed_url}{" "}
                                   <ExternalLink className="h-3.5 w-3.5 ml-1.5 shrink-0" strokeWidth={1.75} />
                                 </a>
                               ) : (
-                                <span className="text-[14px] text-[var(--black)]">None submitted</span>
+                                <span className="text-[13px] text-[var(--text-muted)]">None submitted</span>
                               )
                             ) : (
                               <Input

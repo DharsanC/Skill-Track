@@ -11,28 +11,28 @@ export interface ButtonProps
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", isLoading, children, disabled, ...props }, ref) => {
     const baseStyles =
-      "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-[16px] leading-[1.4] font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)] active:translate-y-px disabled:pointer-events-none disabled:border-dashed disabled:line-through disabled:font-normal select-none";
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md text-[14px] leading-none font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] active:translate-y-px disabled:pointer-events-none disabled:opacity-50 select-none";
 
     const variants = {
       default:
-        "bg-[var(--black)] text-[var(--white)] border-2 border-[var(--black)] hover:bg-[var(--white)] hover:text-[var(--black)]",
+        "bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border border-transparent shadow-sm hover:bg-[var(--accent-primary-hover)]",
       secondary:
-        "bg-[var(--white)] text-[var(--black)] border-2 border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]",
+        "bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--bg-muted)] hover:border-[var(--border-strong)]",
       outline:
-        "bg-[var(--white)] text-[var(--black)] border-2 border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]",
+        "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-sm hover:bg-[var(--bg-subtle)]",
       ghost:
-        "bg-[var(--white)] text-[var(--black)] border border-transparent hover:border-[var(--black)] hover:underline",
+        "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
       destructive:
-        "bg-[var(--white)] text-[var(--black)] border-2 border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]",
+        "bg-[var(--status-danger-soft)] text-[var(--status-danger)] border border-[var(--status-danger-border)] hover:bg-[var(--status-danger)] hover:text-white",
       subtle:
-        "bg-[var(--white)] text-[var(--black)] border border-[var(--black)] hover:bg-[var(--black)] hover:text-[var(--white)]",
+        "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] border border-transparent hover:border-[var(--accent-primary)]",
     };
 
     const sizes = {
-      default: "min-h-[44px] h-11 px-4 py-2",
-      sm: "min-h-[44px] px-4 py-2 text-[14px]",
-      lg: "min-h-[48px] h-12 px-6 text-[16px]",
-      icon: "min-h-[44px] min-w-[44px] h-11 w-11",
+      default: "h-10 px-4 py-2",
+      sm: "h-8 px-3 text-[13px]",
+      lg: "h-11 px-5 text-[15px]",
+      icon: "h-9 w-9",
     };
 
     return (

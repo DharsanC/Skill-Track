@@ -12,12 +12,12 @@ export default function LearnerLayout({
 }) {
   return (
     <SkillTrackProvider>
-      <div className="min-h-screen bg-[var(--white)] text-[var(--black)] overflow-x-hidden">
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
         {/* Fixed Desktop Icon-Rail Sidebar */}
         <Sidebar />
 
         {/* Main Content Area offset by collapsed rail width (72px) */}
-        <div className="flex flex-col min-w-0 md:pl-[72px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+        <div className="flex flex-col min-w-0 md:pl-[72px] pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
           <main className="flex-1">{children}</main>
         </div>
 
