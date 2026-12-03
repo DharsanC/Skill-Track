@@ -77,12 +77,10 @@ export default async function ShareLayout({ children, params }: ShareLayoutProps
       <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)] overflow-x-hidden">
         <ReadOnlyBanner learnerName={learnerName} />
 
-        <div className="flex-1 flex min-w-0">
+        <div className="flex-1 flex flex-col min-w-0 md:pl-[72px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
           <Sidebar isReadOnly={true} shareToken={token} />
 
-          <div className="flex-1 flex flex-col min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
-            <main className="flex-1 overflow-y-auto">{children}</main>
-          </div>
+          <main className="flex-1">{children}</main>
 
           <MobileNav isReadOnly={true} shareToken={token} />
         </div>

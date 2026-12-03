@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Header } from "@/components/layout/header";
+import { StatCard } from "@/components/dashboard/stat-card";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { WeeklyProject } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
@@ -17,7 +18,6 @@ import {
   FileText,
   FolderGit2,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,11 +88,21 @@ export default function SubmitPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
-      <Header title="What to Submit & Project Review" />
+      <Header title="Submission & Deliverables" />
 
-      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-8 sm:space-y-12">
-        {/* Status Header Banner */}
-        <div className="rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 max-w-[1200px] w-full mx-auto space-y-12 lg:space-y-16">
+        {/* Page Heading */}
+        <section className="space-y-2 max-w-[65ch]">
+          <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.2] tracking-tight text-[var(--black)]">
+            Portfolio &amp; Deliverables
+          </h1>
+          <p className="text-[16px] leading-[1.6] text-[var(--black)]">
+            Provide verifiable GitHub repositories, deployed applications, and your strategic reflection for mentor review.
+          </p>
+        </section>
+
+        {/* Deliberate Emphasis Block: Status Banner */}
+        <section className="rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-2 max-w-[65ch]">
             <div className="flex flex-wrap items-center gap-3">
               <Badge variant={submission?.status === "submitted" ? "success" : "warning"}>
@@ -108,12 +118,9 @@ export default function SubmitPage() {
                 </span>
               )}
             </div>
-            <h2 className="text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
-              Final AI Engineer Portfolio &amp; Deliverables
+            <h2 className="text-[22px] font-bold leading-[1.3] text-[var(--black)]">
+              Mentor Review Readiness
             </h2>
-            <p className="text-[16px] leading-[1.6] text-[var(--black)]">
-              Provide verifiable GitHub repositories, deployed applications, and your strategic reflection for mentor review.
-            </p>
           </div>
 
           {!isReadOnly && (
@@ -134,65 +141,46 @@ export default function SubmitPage() {
               </Button>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Deliverables Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          <Card>
-            <CardContent className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
-                  Completed Tasks
-                </span>
-                <div className="text-[28px] font-bold leading-[1.2] text-[var(--black)] mt-2">
-                  {completedProjectsCount} / 36
-                </div>
-              </div>
-              <CheckCircle2 className="h-6 w-6 text-[var(--black)]" strokeWidth={1.75} />
-            </CardContent>
-          </Card>
+        {/* 01: Deliverables Overview Figures */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <StatCard
+            title="Completed Tasks"
+            value={`${completedProjectsCount}/36`}
+            subtitle="Weekly synthesis projects"
+            icon={CheckCircle2}
+          />
+          <StatCard
+            title="Repositories Provided"
+            value={`${projectsWithRepos}/36`}
+            subtitle="Verified GitHub URLs"
+            icon={Github}
+          />
+          <StatCard
+            title="Mentor Visibility"
+            value="Live"
+            subtitle="Synced via share token"
+            icon={Globe}
+          />
+        </section>
 
-          <Card>
-            <CardContent className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
-                  Repositories Provided
-                </span>
-                <div className="text-[28px] font-bold leading-[1.2] text-[var(--black)] mt-2">
-                  {projectsWithRepos} / 36
-                </div>
-              </div>
-              <Github className="h-6 w-6 text-[var(--black)]" strokeWidth={1.75} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <span className="text-[12px] uppercase tracking-wider font-bold text-[var(--black)]">
-                  Mentor Visibility
-                </span>
-                <div className="text-[16px] font-semibold text-[var(--black)] mt-2 flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--black)]" /> Link Synced
-                </div>
-              </div>
-              <Globe className="h-6 w-6 text-[var(--black)]" strokeWidth={1.75} />
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Reflection Notes Textareas */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-4 w-4" strokeWidth={1.75} />
-              Strategic Notes on Chosen Skills &amp; 12-Week Execution Plan
-            </CardTitle>
-            <CardDescription>
+        {/* 02: Reflection Notes */}
+        <section className="border-t-2 border-[var(--black)] pt-8 space-y-6">
+          <div className="space-y-2">
+            <div className="flex items-baseline gap-3">
+              <span className="text-[13px] font-mono font-bold text-[var(--black)]">01</span>
+              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
+                <FileText className="h-5 w-5" strokeWidth={1.75} />
+                Strategic Notes &amp; Execution Plan
+              </h2>
+            </div>
+            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
               Summarize your technical choices, core focus areas, and time allocation across the curriculum.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+            </p>
+          </div>
+
+          <div className="space-y-6 max-w-3xl">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label
@@ -240,64 +228,56 @@ export default function SubmitPage() {
             </div>
 
             {!isReadOnly && (
-              <div className="flex justify-end pt-2">
+              <div className="pt-2">
                 <Button onClick={handleSaveNotes} isLoading={isSaving}>
                   <Save className="h-4 w-4 mr-2" strokeWidth={1.75} /> Save Reflection Notes
                 </Button>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        {/* Per-Week Project Deliverables */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FolderGit2 className="h-4 w-4" strokeWidth={1.75} />
-              Weekly Project Deliverables (Weeks 1 to 12)
-            </CardTitle>
-            <CardDescription>
+        {/* 03: Per-Week Project Deliverables (Ruled Rows) */}
+        <section className="border-t-2 border-[var(--black)] pt-8 space-y-8">
+          <div className="space-y-2">
+            <div className="flex items-baseline gap-3">
+              <span className="text-[13px] font-mono font-bold text-[var(--black)]">02</span>
+              <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)] flex items-center gap-2">
+                <FolderGit2 className="h-5 w-5" strokeWidth={1.75} />
+                Weekly Project Deliverables (Weeks 1 to 12)
+              </h2>
+            </div>
+            <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
               Each project accepts a verified GitHub repository and optional deployment link upon completion.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {weeks.length === 0 ? (
-              <div className="p-8 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
-                <p className="text-[16px] font-bold text-[var(--black)]">No weekly projects loaded</p>
-                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
-                  Sign in with a seeded learner account to manage your 36 weekly project links.
-                </p>
-              </div>
-            ) : (
-              weeks.map((week) => (
-                <div
-                  key={week.id}
-                  className="border border-[var(--black)] rounded-lg p-6 bg-[var(--white)] space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--black)] pb-3">
+            </p>
+          </div>
+
+          {weeks.length === 0 ? (
+            <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-2">
+              <p className="text-[16px] font-bold text-[var(--black)]">No weekly projects loaded</p>
+              <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                Sign in with a seeded learner account to manage your 36 weekly project links.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-12">
+              {weeks.map((week) => (
+                <div key={week.id} className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--black)] pb-3">
                     <div className="flex items-center gap-3">
                       <span className="font-mono font-bold text-[14px] text-[var(--black)]">
                         Week {week.week_number.toString().padStart(2, "0")}
                       </span>
-                      <span className="text-[16px] font-bold text-[var(--black)]">
-                        {week.title}
-                      </span>
+                      <h3 className="text-[18px] font-bold text-[var(--black)]">{week.title}</h3>
                     </div>
                     <span className="text-[13px] font-mono font-semibold text-[var(--black)]">
                       {(week.projects || []).filter((p) => p.is_completed).length} / 3 Complete
                     </span>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="divide-y divide-[var(--black)] border-b border-[var(--black)]">
                     {(week.projects || []).map((proj) => (
-                      <div
-                        key={proj.id}
-                        className={`p-4 rounded-lg space-y-4 ${
-                          proj.is_completed
-                            ? "border-2 border-[var(--black)] bg-[var(--white)]"
-                            : "border border-[var(--black)] bg-[var(--white)]"
-                        }`}
-                      >
+                      <div key={proj.id} className="py-6 space-y-4">
                         <div className="flex items-start justify-between gap-4">
                           <div className="space-y-1 max-w-[65ch]">
                             <span className="text-[16px] font-bold text-[var(--black)] block">
@@ -312,7 +292,7 @@ export default function SubmitPage() {
                           </Badge>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
                             <label className="text-[13px] font-semibold text-[var(--black)] flex items-center mb-2">
                               <Github className="h-4 w-4 mr-1.5" strokeWidth={1.75} /> GitHub Repo URL
@@ -373,10 +353,10 @@ export default function SubmitPage() {
                     ))}
                   </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

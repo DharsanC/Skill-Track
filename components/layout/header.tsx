@@ -23,29 +23,29 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
   };
 
   return (
-    <header className="h-16 border-b-2 border-[var(--black)] bg-[var(--white)] px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30">
+    <header className="h-16 border-b border-[var(--black)] bg-[var(--white)] px-4 sm:px-8 lg:px-12 flex items-center justify-between sticky top-0 z-30">
       <div className="min-w-0 pr-4">
-        <h1 className="text-[18px] sm:text-[22px] font-bold leading-[1.3] tracking-tight text-[var(--black)] truncate">
+        <span className="text-[14px] font-semibold tracking-tight text-[var(--black)] truncate block">
           {title}
-        </h1>
+        </span>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-4 shrink-0">
         {/* Save Status / Last Updated indicator */}
-        <div className="hidden sm:flex items-center text-[13px] leading-[1.4] text-[var(--black)] pr-2">
+        <div className="hidden sm:flex items-center text-[13px] leading-[1.4] text-[var(--black)]">
           {saveStatus === "saving" && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--black)] bg-[var(--white)] font-semibold">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} /> Saving...
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <RefreshCw className="h-4 w-4 animate-spin" strokeWidth={1.75} /> Saving...
             </span>
           )}
           {saveStatus === "saved" && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--black)] bg-[var(--black)] text-[var(--white)] font-semibold">
-              <Check className="h-3.5 w-3.5" strokeWidth={2} /> Saved
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <Check className="h-4 w-4" strokeWidth={2} /> Saved
             </span>
           )}
           {saveStatus === "error" && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border-2 border-[var(--black)] bg-[var(--white)] text-[var(--black)] font-bold">
-              <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} /> Error saving
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border-2 border-[var(--black)] font-bold">
+              <AlertCircle className="h-4 w-4" strokeWidth={2} /> Error saving
             </span>
           )}
           {saveStatus === "idle" && profile && (
@@ -57,9 +57,9 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
 
         {/* User / Sign Out */}
         {!isReadOnly && profile && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <div
-              className="h-11 w-11 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center text-[14px] font-bold"
+              className="h-10 w-10 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center text-[14px] font-bold"
               aria-label={`Signed in as ${profile.name || "Learner"}`}
             >
               {profile.name ? profile.name.charAt(0).toUpperCase() : "U"}

@@ -18,7 +18,6 @@ import {
   Zap,
   TrendingUp,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -66,26 +65,26 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--white)] text-[var(--black)]">
-      <Header title="Learning Dashboard" />
+      <Header title="Dashboard" />
 
-      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-8 sm:space-y-12">
-        {/* Welcome & Target Banner */}
-        <section className="rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 sm:p-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-[65ch]">
+      <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 max-w-[1200px] w-full mx-auto space-y-12 lg:space-y-16">
+        {/* Editorial Page Header */}
+        <section className="border-b-2 border-[var(--black)] pb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-[65ch]">
               <div className="flex flex-wrap items-center gap-3">
                 <Badge variant="indigo" className="font-mono">
                   {hasPlan ? `Week ${currentWeek} • Day ${currentDay}` : "No Plan Loaded"}
                 </Badge>
                 {todayDateStr && (
-                  <span className="text-[13px] leading-[1.4] text-[var(--black)]">
+                  <span className="text-[13px] leading-[1.4] font-mono text-[var(--black)]">
                     Target Date: {formatDate(todayDateStr)}
                   </span>
                 )}
               </div>
-              <h2 className="text-[28px] font-bold leading-[1.3] tracking-tight text-[var(--black)]">
+              <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.2] tracking-tight text-[var(--black)]">
                 {profile?.name ? `Keep pushing, ${profile.name}` : "AI Engineer Roadmap"}
-              </h2>
+              </h1>
               <p className="text-[16px] leading-[1.6] text-[var(--black)]">
                 {hasPlan ? (
                   <>
@@ -100,7 +99,7 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link href="/calendar">
                 <Button>
                   Jump to Today <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
@@ -113,261 +112,254 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Core Metric Cards */}
-        <section aria-label="Key Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <StatCard
-            title="Total Progress"
-            value={`${percentComplete}%`}
-            subtitle={`${completedDays} of ${totalDays} days`}
-            progressValue={percentComplete}
-            icon={TrendingUp}
-          />
-
-          <StatCard
-            title="Days Completed"
-            value={`${completedDays}`}
-            subtitle={hasPlan ? `Target: Day ${dayTotal} of 84` : "0 of 84 days"}
-            icon={CalendarDays}
-            badge={`${percentComplete}%`}
-          />
-
-          <StatCard
-            title="Current Cadence"
-            value={hasPlan ? `W${currentWeek} : D${currentDay}` : "—"}
-            subtitle={startDate ? "Based on start date" : "Start date not set"}
-            icon={Clock}
-          />
-
-          <StatCard
-            title="Problems Solved"
-            value={`${solvedProblems}`}
-            subtitle={`${Math.max(0, totalProblems - solvedProblems)} remaining (${totalProblems} total)`}
-            icon={Code2}
-            progressValue={(solvedProblems / totalProblems) * 100}
-          />
-
-          <StatCard
-            title="Projects Done"
-            value={`${completedProjects}`}
-            subtitle={`${totalProjects} weekly tasks total`}
-            icon={FolderGit2}
-            badge={`${completedProjects}/36`}
-          />
-
-          <StatCard
-            title="Skills Tracked"
-            value={`${totalSkills}`}
-            subtitle={`${proficientSkills} Proficient or above`}
-            icon={Sparkles}
-          />
-        </section>
-
-        {/* Two-Column Layout: Week Overview & Today / Activity */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* 12-Week Roadmap Quick Grid */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <CardTitle>12-Week Curriculum Overview</CardTitle>
-                  <CardDescription>
-                    Select any week to review daily concepts, problem sets, and projects.
-                  </CardDescription>
-                </div>
-                <Link href="/calendar" className="shrink-0">
-                  <Button variant="outline" size="sm">
-                    Full Calendar <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.75} />
-                  </Button>
-                </Link>
-              </CardHeader>
-              <CardContent>
-                {weeks.length === 0 ? (
-                  <div className="p-8 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
-                    <h4 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
-                      No curriculum weeks found
-                    </h4>
-                    <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[50ch] mx-auto">
-                      Once your account is signed in and seeded, all 12 roadmap weeks will appear here.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {weeks.map((week) => {
-                      const daysDone = (week.days || []).filter((d) => d.is_completed).length;
-                      const weekPct = Math.round((daysDone / 7) * 100);
-                      const isCurrent = week.week_number === currentWeek;
-
-                      return (
-                        <Link
-                          key={week.id || week.week_number}
-                          href={`/calendar?week=${week.week_number}`}
-                          className={`group p-4 rounded-lg transition-colors duration-150 text-left flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)] ${
-                            isCurrent
-                              ? "border-2 border-[var(--black)] bg-[var(--white)]"
-                              : "border border-[var(--black)] bg-[var(--white)] hover:bg-[var(--black)] hover:text-[var(--white)]"
-                          }`}
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-[12px] font-bold font-mono">
-                                Week {week.week_number.toString().padStart(2, "0")}
-                              </span>
-                              {isCurrent && (
-                                <Badge variant="indigo" className="text-[12px]">
-                                  Current
-                                </Badge>
-                              )}
-                            </div>
-                            <h4 className="text-[16px] font-semibold leading-[1.3] line-clamp-1">
-                              {week.title}
-                            </h4>
-                            <p className="text-[13px] leading-[1.4] line-clamp-1 mt-1">
-                              {week.weekly_outcome}
-                            </p>
-                          </div>
-
-                          <div className="mt-4 pt-3 border-t border-current flex items-center justify-between text-[12px] font-mono">
-                            <span>{daysDone} / 7 days</span>
-                            <span className="font-bold">{weekPct}%</span>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Submission Status Card */}
-            <Card>
-              <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="space-y-2 max-w-[65ch]">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
-                      Project Deliverables &amp; Submission
-                    </span>
-                    <Badge variant={submission?.status === "submitted" ? "success" : "warning"}>
-                      {submission?.status === "submitted"
-                        ? "Submitted to Mentor"
-                        : submission
-                        ? "Draft Status"
-                        : "Not Started"}
-                    </Badge>
-                  </div>
-                  <p className="text-[14px] leading-[1.6] text-[var(--black)]">
-                    Record your GitHub repositories, live demo deployments, and reflection notes.
-                  </p>
-                </div>
-                <Link href="/submit" className="shrink-0">
-                  <Button variant="outline" size="sm">
-                    <Send className="h-4 w-4 mr-2" strokeWidth={1.75} />
-                    Manage Submission
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
+        {/* 01: Core Metrics (Unboxed Typographic Figures) */}
+        <section aria-label="Key Metrics" className="space-y-6">
+          <div className="flex items-baseline gap-3">
+            <span className="text-[13px] font-mono font-bold text-[var(--black)]">01</span>
+            <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)]">
+              Progress Overview
+            </h2>
           </div>
 
-          {/* Right Column: Today's Action & Recent Activity */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Zap className="h-4 w-4" strokeWidth={1.75} />
-                    Today&apos;s Checklist
-                  </CardTitle>
-                  <span className="text-[12px] font-mono font-semibold text-[var(--black)]">
-                    {hasPlan ? `Day ${currentDay} of 7` : "—"}
-                  </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <StatCard
+              title="Total Progress"
+              value={`${percentComplete}%`}
+              subtitle={`${completedDays} of ${totalDays} days`}
+              progressValue={percentComplete}
+              icon={TrendingUp}
+            />
+
+            <StatCard
+              title="Days Completed"
+              value={`${completedDays}`}
+              subtitle={hasPlan ? `Target: Day ${dayTotal} of 84` : "0 of 84 days"}
+              icon={CalendarDays}
+              badge={`${percentComplete}%`}
+            />
+
+            <StatCard
+              title="Current Cadence"
+              value={hasPlan ? `W${currentWeek} : D${currentDay}` : "—"}
+              subtitle={startDate ? "Based on start date" : "Start date not set"}
+              icon={Clock}
+            />
+
+            <StatCard
+              title="Problems Solved"
+              value={`${solvedProblems}`}
+              subtitle={`${Math.max(0, totalProblems - solvedProblems)} remaining (${totalProblems} total)`}
+              icon={Code2}
+              progressValue={(solvedProblems / totalProblems) * 100}
+            />
+
+            <StatCard
+              title="Projects Done"
+              value={`${completedProjects}`}
+              subtitle={`${totalProjects} weekly tasks total`}
+              icon={FolderGit2}
+              badge={`${completedProjects}/36`}
+            />
+
+            <StatCard
+              title="Skills Tracked"
+              value={`${totalSkills}`}
+              subtitle={`${proficientSkills} Proficient or above`}
+              icon={Sparkles}
+            />
+          </div>
+        </section>
+
+        {/* 02: Asymmetric 12-Column Curriculum & Today's Focus */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 border-t-2 border-[var(--black)] pt-8">
+          {/* Left 8 Cols: Ruled Curriculum Table */}
+          <div className="lg:col-span-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-baseline gap-3">
+                  <span className="text-[13px] font-mono font-bold text-[var(--black)]">02</span>
+                  <h2 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--black)]">
+                    12-Week Curriculum
+                  </h2>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!todayDayData ? (
-                  <div className="p-4 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
-                    <p className="text-[14px] font-semibold text-[var(--black)]">No tasks for today</p>
-                    <p className="text-[13px] leading-[1.4] text-[var(--black)]">
-                      Open the Calendar to select a week and day.
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="p-4 rounded-lg border border-[var(--black)] space-y-2">
-                      <span className="block text-[12px] uppercase font-bold tracking-wider">
-                        Core Concepts
-                      </span>
-                      <p className="text-[14px] leading-[1.6] font-medium text-[var(--black)]">
-                        {todayDayData.concepts}
-                      </p>
-                    </div>
+                <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[65ch]">
+                  Select any week to inspect daily concepts, problem sets, and weekly projects.
+                </p>
+              </div>
+              <Link href="/calendar" className="shrink-0">
+                <Button variant="ghost" size="sm">
+                  Full Calendar <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.75} />
+                </Button>
+              </Link>
+            </div>
 
-                    <div className="space-y-2">
-                      <span className="text-[13px] font-semibold text-[var(--black)]">
-                        Daily Problems ({todayDayData.problems?.length || 0})
-                      </span>
-                      {(todayDayData.problems || []).map((prob) => (
-                        <div
-                          key={prob.id}
-                          className="p-3 rounded-lg border border-[var(--black)] bg-[var(--white)] text-[14px] flex items-center justify-between gap-2 min-h-[48px]"
-                        >
-                          <div className="flex items-center gap-2 truncate">
-                            <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={prob.is_solved ? 2 : 1.5} />
-                            <span className={`truncate ${prob.is_solved ? "line-through" : "font-medium"}`}>
-                              {prob.title}
+            {weeks.length === 0 ? (
+              <div className="py-12 border-t border-b border-[var(--black)] text-center space-y-2">
+                <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
+                  No curriculum weeks found
+                </h3>
+                <p className="text-[14px] leading-[1.6] text-[var(--black)] max-w-[50ch] mx-auto">
+                  Once your account is signed in and seeded, all 12 roadmap weeks will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="border-t border-b border-[var(--black)] divide-y divide-[var(--black)]">
+                {weeks.map((week) => {
+                  const daysDone = (week.days || []).filter((d) => d.is_completed).length;
+                  const weekPct = Math.round((daysDone / 7) * 100);
+                  const isCurrent = week.week_number === currentWeek;
+
+                  return (
+                    <Link
+                      key={week.id || week.week_number}
+                      href={`/calendar?week=${week.week_number}`}
+                      className="group py-4 min-h-[56px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-150 hover:bg-[var(--black)] hover:text-[var(--white)] px-2 -mx-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)]"
+                    >
+                      <div className="flex items-start sm:items-center gap-4 min-w-0">
+                        <span className="font-mono text-[13px] font-bold shrink-0 w-16">
+                          W{week.week_number.toString().padStart(2, "0")}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[16px] font-semibold leading-[1.3] truncate">
+                              {week.title}
                             </span>
+                            {isCurrent && (
+                              <Badge variant="indigo" className="shrink-0">
+                                Current
+                              </Badge>
+                            )}
                           </div>
-                          <Badge variant={prob.is_solved ? "success" : "outline"} className="shrink-0">
-                            {prob.is_solved ? "Solved" : "Pending"}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-
-                    <Link href={`/calendar?week=${currentWeek}&day=${currentDay}`} className="block w-full pt-2">
-                      <Button variant="outline" className="w-full">
-                        Open Day Details
-                      </Button>
-                    </Link>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Recent Activity Feed */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" strokeWidth={1.75} />
-                  Recent Activity
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {activities.length === 0 ? (
-                  <div className="p-4 rounded-lg border border-dashed border-[var(--black)] text-center space-y-2">
-                    <p className="text-[14px] font-semibold text-[var(--black)]">No recent activity</p>
-                    <p className="text-[13px] leading-[1.4] text-[var(--black)]">
-                      Complete a problem or day to record your progress.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--black)]">
-                    {activities.slice(0, 6).map((act) => (
-                      <div key={act.id} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
-                        <div className="h-2 w-2 rounded-full bg-[var(--black)] mt-2 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[14px] leading-[1.4] font-medium text-[var(--black)] line-clamp-2">
-                            {act.description}
-                          </p>
-                          <span className="text-[12px] font-mono text-[var(--black)]">
-                            {formatTime(act.created_at)}
+                          <span className="text-[13px] leading-[1.4] block truncate mt-0.5">
+                            {week.weekly_outcome}
                           </span>
                         </div>
                       </div>
+
+                      <div className="flex items-center gap-4 shrink-0 pl-20 sm:pl-0 font-mono text-[13px]">
+                        <span>{daysDone}/7 days</span>
+                        <span className="font-bold w-10 text-right">{weekPct}%</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right 4 Cols: Today's Checklist (One Emphasis Element) + Activity + Submission */}
+          <div className="lg:col-span-4 space-y-12">
+            {/* Deliberate Emphasis Element on Dashboard */}
+            <div className="rounded-lg border-2 border-[var(--black)] bg-[var(--white)] p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)] flex items-center gap-2">
+                  <Zap className="h-4 w-4" strokeWidth={1.75} />
+                  Today&apos;s Checklist
+                </h3>
+                <span className="text-[12px] font-mono font-bold text-[var(--black)]">
+                  {hasPlan ? `Day ${currentDay}/7` : "—"}
+                </span>
+              </div>
+
+              {!todayDayData ? (
+                <div className="py-4 border-t border-[var(--black)] space-y-2">
+                  <p className="text-[14px] font-semibold text-[var(--black)]">No tasks for today</p>
+                  <p className="text-[13px] leading-[1.4] text-[var(--black)]">
+                    Open the Calendar to select a week and day.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="border-t border-[var(--black)] pt-4 space-y-1">
+                    <span className="block text-[12px] uppercase font-bold tracking-wider">
+                      Core Concepts
+                    </span>
+                    <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                      {todayDayData.concepts}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-[var(--black)] divide-y divide-[var(--black)]">
+                    {(todayDayData.problems || []).map((prob) => (
+                      <div
+                        key={prob.id}
+                        className="py-3 min-h-[48px] flex items-center justify-between gap-2 text-[14px]"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={prob.is_solved ? 2 : 1.5} />
+                          <span className={`truncate ${prob.is_solved ? "line-through" : "font-medium"}`}>
+                            {prob.title}
+                          </span>
+                        </div>
+                        <span className="text-[12px] font-mono font-semibold shrink-0">
+                          {prob.is_solved ? "Solved" : "Pending"}
+                        </span>
+                      </div>
                     ))}
                   </div>
-                )}
-              </CardContent>
-            </Card>
+
+                  <Link href={`/calendar?week=${currentWeek}&day=${currentDay}`} className="block w-full pt-2">
+                    <Button className="w-full">Open Day Details</Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Submission Summary */}
+            <div className="border-t-2 border-[var(--black)] pt-6 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)]">
+                  Submission
+                </h3>
+                <Badge variant={submission?.status === "submitted" ? "success" : "warning"}>
+                  {submission?.status === "submitted"
+                    ? "Submitted"
+                    : submission
+                    ? "Draft"
+                    : "Not Started"}
+                </Badge>
+              </div>
+              <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                Record GitHub repositories, live demos, and reflection notes for mentor review.
+              </p>
+              <Link href="/submit" className="inline-block">
+                <Button variant="outline" size="sm">
+                  <Send className="h-4 w-4 mr-2" strokeWidth={1.75} />
+                  Manage Submission
+                </Button>
+              </Link>
+            </div>
+
+            {/* Recent Activity Feed (Ruled Rows) */}
+            <div className="border-t-2 border-[var(--black)] pt-6 space-y-4">
+              <h3 className="text-[18px] font-bold leading-[1.3] text-[var(--black)] flex items-center gap-2">
+                <Clock className="h-4 w-4" strokeWidth={1.75} />
+                Recent Activity
+              </h3>
+
+              {activities.length === 0 ? (
+                <p className="text-[14px] leading-[1.6] text-[var(--black)]">
+                  No recent activity recorded yet. Complete a problem or day to start.
+                </p>
+              ) : (
+                <div className="border-t border-[var(--black)] divide-y divide-[var(--black)]">
+                  {activities.slice(0, 6).map((act) => (
+                    <div key={act.id} className="py-3 min-h-[48px] flex items-start gap-3">
+                      <div className="h-2 w-2 rounded-full bg-[var(--black)] mt-2 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[14px] leading-[1.4] font-medium text-[var(--black)] line-clamp-2">
+                          {act.description}
+                        </p>
+                        <span className="text-[12px] font-mono text-[var(--black)]">
+                          {formatTime(act.created_at)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </section>
       </div>

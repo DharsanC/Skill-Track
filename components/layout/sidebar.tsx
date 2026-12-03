@@ -70,17 +70,22 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
   ];
 
   return (
-    <aside className="hidden md:flex w-64 flex-col border-r-2 border-[var(--black)] bg-[var(--white)] h-screen sticky top-0 shrink-0">
+    <aside
+      aria-label="Primary Sidebar"
+      className="group/sidebar hidden md:flex flex-col fixed top-0 left-0 h-screen z-40 w-[72px] hover:w-[240px] focus-within:w-[240px] border-r border-[var(--black)] bg-[var(--white)] overflow-hidden transition-[width] duration-200"
+    >
       {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-[var(--black)]">
+      <div className="h-16 flex items-center px-4 border-b border-[var(--black)] shrink-0">
         <Link
           href={isReadOnly ? `${basePath}` : "/dashboard"}
-          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
+          aria-label="Skill Track Home"
+          title="Skill Track"
+          className="flex items-center gap-3 rounded-lg min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]"
         >
-          <div className="h-8 w-8 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center shrink-0">
-            <TrendingUp className="h-4 w-4" strokeWidth={2} />
+          <div className="h-10 w-10 rounded-lg bg-[var(--black)] text-[var(--white)] flex items-center justify-center shrink-0">
+            <TrendingUp className="h-5 w-5" strokeWidth={1.75} />
           </div>
-          <div>
+          <div className="hidden group-hover/sidebar:block group-focus-within/sidebar:block whitespace-nowrap">
             <span className="text-[16px] font-bold tracking-tight text-[var(--black)] block leading-[1.2]">
               Skill Track
             </span>
@@ -92,10 +97,7 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       </div>
 
       {/* Navigation Links */}
-      <nav aria-label="Primary Navigation" className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-        <div className="px-3 pb-2 text-[12px] font-bold text-[var(--black)] uppercase tracking-wider leading-[1.4]">
-          Sections
-        </div>
+      <nav aria-label="Primary Navigation" className="flex-1 px-3 py-6 space-y-2 overflow-y-auto overflow-x-hidden">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
@@ -104,22 +106,26 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
             <Link
               key={item.href}
               href={item.href}
+              title={item.title}
+              aria-label={item.title}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "group flex items-center justify-between rounded-lg px-3 min-h-[44px] text-[14px] leading-[1.4] transition-all duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]",
+                "flex items-center justify-between rounded-lg px-3 min-h-[44px] text-[14px] leading-[1.4] transition-colors duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--black)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--white)]",
                 isActive
-                  ? "bg-[var(--black)] text-[var(--white)] font-semibold border border-[var(--black)]"
-                  : "bg-[var(--white)] text-[var(--black)] font-medium border border-transparent hover:border-[var(--black)] hover:underline"
+                  ? "bg-[var(--black)] text-[var(--white)] font-semibold"
+                  : "bg-[var(--white)] text-[var(--black)] font-medium hover:bg-[var(--black)] hover:text-[var(--white)]"
               )}
             >
-              <div className="flex items-center gap-3">
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span>{item.title}</span>
+              <div className="flex items-center min-w-0">
+                <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                <span className="hidden group-hover/sidebar:inline group-focus-within/sidebar:inline whitespace-nowrap ml-3">
+                  {item.title}
+                </span>
               </div>
               {item.badge && (
                 <span
                   className={cn(
-                    "text-[12px] font-mono rounded-lg px-2 py-0.5 border",
+                    "hidden group-hover/sidebar:inline-flex group-focus-within/sidebar:inline-flex text-[12px] font-mono rounded-lg px-2 py-0.5 border shrink-0 ml-2",
                     isActive
                       ? "bg-[var(--white)] text-[var(--black)] border-[var(--white)] font-semibold"
                       : "bg-[var(--white)] text-[var(--black)] border-[var(--black)]"
@@ -132,23 +138,6 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
           );
         })}
       </nav>
-
-      {/* Footer */}
-      <div className="p-4 border-t border-[var(--black)]">
-        <div className="rounded-lg bg-[var(--white)] p-4 border border-[var(--black)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[14px] font-semibold text-[var(--black)] leading-[1.4]">
-              12-Week Roadmap
-            </span>
-            <span className="text-[12px] font-mono font-semibold text-[var(--black)] border border-[var(--black)] px-2 py-0.5 rounded-lg">
-              v1.0
-            </span>
-          </div>
-          <p className="text-[12px] text-[var(--black)] mt-2 leading-[1.4]">
-            Structured daily execution and project tracking.
-          </p>
-        </div>
-      </div>
     </aside>
   );
 }
