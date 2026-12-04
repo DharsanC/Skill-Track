@@ -11,8 +11,6 @@ import { formatDate } from "@/lib/utils";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
 import {
-  CheckCircle2,
-  Circle,
   Calendar,
   Sparkles,
   Edit2,
@@ -45,7 +43,6 @@ export function WeeklyProjectDetailModal({
   isReadOnly = false,
 }: WeeklyProjectDetailModalProps) {
   const {
-    toggleDayCompleted,
     updateDayConcepts,
     addProject,
     updateProject,
@@ -91,35 +88,6 @@ export function WeeklyProjectDetailModal({
   }, [weekNumber, isOpen]);
 
   const completedCount = projects.filter((p) => p.is_completed).length;
-
-  const handleToggleDay7 = async () => {
-    if (isReadOnly || !day7) return;
-    const nextState = !day7.is_completed;
-    const ok = await toggleDayCompleted(day7.id, nextState);
-    if (ok) {
-      success(
-        nextState ? "Day 7 completed!" : "Day 7 marked incomplete",
-        `Week ${weekNumber} Day 7`
-      );
-    }
-  };
-
-  const handleToggleProject = async (proj: WeeklyProject) => {
-    if (isReadOnly) return;
-    const nextState = !proj.is_completed;
-    const ok = await updateProject(proj.id, {
-      is_completed: nextState,
-      completed_at: nextState ? new Date().toISOString() : null,
-    });
-    if (ok) {
-      success(
-        nextState ? "Mini project completed!" : "Marked incomplete",
-        proj.title
-      );
-    } else {
-      error("Failed to update project status");
-    }
-  };
 
   // Concept handlers
   const startEditConcept = () => {
@@ -231,35 +199,21 @@ export function WeeklyProjectDetailModal({
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-3xl">
       <div className="space-y-5">
         {/* Header */}
-        <div className="border-b border-[var(--border-subtle)] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-10">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="indigo" className="font-mono tabular-nums">
-                Week {weekNumber} · Day 7 Synthesis
-              </Badge>
-              {calculatedDate && (
-                <div className="flex items-center text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
-                  <Calendar className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
-                  {formatDate(calculatedDate)}
-                </div>
-              )}
-            </div>
-            <h2 className="text-[20px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] mt-2">
-              {weekTitle} — Mini Tasks &amp; Projects
-            </h2>
+        <div className="border-b border-[var(--border-subtle)] pb-4 pr-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="indigo" className="font-mono tabular-nums">
+              Week {weekNumber} · Day 7 Synthesis
+            </Badge>
+            {calculatedDate && (
+              <div className="flex items-center text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
+                <Calendar className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
+                {formatDate(calculatedDate)}
+              </div>
+            )}
           </div>
-
-          {!isReadOnly && day7 && (
-            <Button
-              variant={day7.is_completed ? "default" : "outline"}
-              size="sm"
-              onClick={handleToggleDay7}
-              className="min-h-[44px] shrink-0"
-            >
-              <CheckCircle2 className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
-              {day7.is_completed ? "Completed" : "Mark Complete"}
-            </Button>
-          )}
+          <h2 className="text-[20px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] mt-2">
+            {weekTitle} — Mini Tasks &amp; Projects
+          </h2>
         </div>
 
         {/* Learning Focus & Concepts (Day 7) */}
@@ -418,30 +372,8 @@ export function WeeklyProjectDetailModal({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        {!isReadOnly ? (
-                          <button
-                            onClick={() => handleToggleProject(proj)}
-                            className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] shrink-0"
-                            aria-label="Toggle task completion"
-                          >
-                            {proj.is_completed ? (
-                              <CheckCircle2 className="h-5 w-5 text-[var(--status-success)]" strokeWidth={2} />
-                            ) : (
-                              <Circle className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} />
-                            )}
-                          </button>
-                        ) : (
-                          <div className="mt-0.5 shrink-0">
-                            {proj.is_completed ? (
-                              <CheckCircle2 className="h-5 w-5 text-[var(--status-success)]" strokeWidth={2} />
-                            ) : (
-                              <Circle className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} />
-                            )}
-                          </div>
-                        )}
-
-                        <h4 className="text-[15px] font-bold leading-[1.35] text-[var(--text-primary)] pt-0.5">
+                      <div className="min-w-0">
+                        <h4 className="text-[15px] font-bold leading-[1.35] text-[var(--text-primary)]">
                           Task {idx + 1}: {proj.title}
                         </h4>
                       </div>
@@ -555,7 +487,7 @@ export function WeeklyProjectDetailModal({
                       </div>
                     ) : (
                       proj.description && (
-                        <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)] pl-0 sm:pl-9 max-w-[65ch]">
+                        <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)] max-w-[65ch]">
                           <strong className="font-semibold text-[var(--text-primary)]">What to build:</strong>{" "}
                           {proj.description}
                         </p>

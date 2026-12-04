@@ -90,6 +90,7 @@
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    touch-action: manipulation;
   }
 
   body {

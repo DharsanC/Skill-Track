@@ -155,7 +155,6 @@ export default function SkillsPage() {
               <option value="All">All Statuses</option>
               <option value="Completed">Completed</option>
               <option value="In Progress">In Progress</option>
-              <option value="Not Started">Not Started</option>
             </select>
           </div>
         </section>

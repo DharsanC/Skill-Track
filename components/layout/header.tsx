@@ -3,15 +3,17 @@
 import React from "react";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { formatTime } from "@/lib/utils";
-import { LogOut, Check, RefreshCw, AlertCircle, Eye } from "lucide-react";
+import { LogOut, Check, RefreshCw, AlertCircle, Eye, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { usePwa } from "@/components/pwa/pwa-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 export function Header({ title, isReadOnly = false }: { title: string; isReadOnly?: boolean }) {
   const { lastUpdated, saveStatus, profile, isProfessor } = useSkillTrack();
+  const { canInstall, promptInstall } = usePwa();
   const router = useRouter();
   const supabase = createClient();
 
@@ -71,6 +73,19 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
               </span>
             )}
           </div>
+        )}
+
+        {canInstall && (
+          <Button
+            type="button"
+            variant="subtle"
+            size="sm"
+            onClick={promptInstall}
+            aria-label="Install App"
+          >
+            <Download className="h-3.5 w-3.5 sm:mr-1.5" strokeWidth={2} />
+            <span className="hidden sm:inline">Install App</span>
+          </Button>
         )}
 
         <ThemeToggle />

@@ -13,6 +13,14 @@ import {
 } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import seedData from "@/lib/seed/seed_data.json";
+import {
+  clearOfflineQueue,
+  enqueueOfflineMutation,
+  getOfflineQueue,
+  isOfflineError,
+  loadCachedSnapshot,
+  saveCachedSnapshot,
+} from "@/lib/offline-store";
 
 interface SkillTrackContextType {
   profile: Profile | null;
@@ -33,10 +41,17 @@ interface SkillTrackContextType {
   toggleProblemSolved: (problemId: string, isSolved: boolean, solutionNotes?: string) => Promise<boolean>;
   toggleDayCompleted: (dayId: string, isCompleted: boolean) => Promise<boolean>;
   updateDayNotes: (dayId: string, notes: string) => Promise<boolean>;
-  saveAllSolutions: (
-    dayNotesUpdates: Array<{ dayId: string; notes: string }>,
-    projectUrlUpdates: Array<{ projectId: string; github_url: string }>
+  saveDayDraft: (
+    dayId: string,
+    notes: string,
+    day7Url?: { projectId: string; url: string }
   ) => Promise<boolean>;
+  submitDaySolution: (
+    dayId: string,
+    weekNumber: number,
+    dayNumber: number
+  ) => Promise<{ ok: boolean; completed: boolean; error?: string }>;
+  advanceChecklistToNext: () => Promise<boolean>;
   updateDayConcepts: (dayId: string, concepts: string) => Promise<boolean>;
   addProblem: (
     dayId: string,
@@ -67,6 +82,37 @@ interface SkillTrackContextType {
 }
 
 const SkillTrackContext = createContext<SkillTrackContextType | undefined>(undefined);
+
+function findEarliestIncompleteDay(weeks: PlanWeek[]): { week: number; day: number } | null {
+  const sortedWeeks = [...weeks].sort((a, b) => a.week_number - b.week_number);
+  for (const w of sortedWeeks) {
+    const sortedDays = [...(w.days || [])].sort((a, b) => a.day_number - b.day_number);
+    for (const d of sortedDays) {
+      if (!d.is_completed) {
+        return { week: w.week_number, day: d.day_number };
+      }
+    }
+  }
+  return null;
+}
+
+function findNextIncompleteDayAfter(
+  weeks: PlanWeek[],
+  currentWeek: number,
+  currentDay: number
+): { week: number; day: number } | null {
+  const currentScore = currentWeek * 10 + currentDay;
+  const sortedWeeks = [...weeks].sort((a, b) => a.week_number - b.week_number);
+  for (const w of sortedWeeks) {
+    const sortedDays = [...(w.days || [])].sort((a, b) => a.day_number - b.day_number);
+    for (const d of sortedDays) {
+      if (w.week_number * 10 + d.day_number > currentScore && !d.is_completed) {
+        return { week: w.week_number, day: d.day_number };
+      }
+    }
+  }
+  return findEarliestIncompleteDay(weeks);
+}
 
 interface ProviderProps {
   children: React.ReactNode;
@@ -115,6 +161,41 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   }, []);
 
+  const flushOfflineQueue = useCallback(async () => {
+    if (effectiveReadOnly) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    const queue = getOfflineQueue();
+    if (queue.length === 0) return;
+
+    try {
+      for (const item of queue) {
+        if (item.op === "insert" && item.payload) {
+          const { error } = await supabase.from(item.table).insert(item.payload);
+          if (error) throw error;
+        } else if (item.op === "update" && item.payload && item.matchCol && item.matchVal) {
+          const { error } = await supabase
+            .from(item.table)
+            .update(item.payload)
+            .eq(item.matchCol, item.matchVal);
+          if (error) throw error;
+        } else if (item.op === "upsert" && item.payload) {
+          const { error } = await supabase.from(item.table).upsert(item.payload);
+          if (error) throw error;
+        } else if (item.op === "delete" && item.matchCol && item.matchVal) {
+          const { error } = await supabase
+            .from(item.table)
+            .delete()
+            .eq(item.matchCol, item.matchVal);
+          if (error) throw error;
+        }
+      }
+      clearOfflineQueue();
+      await fetch("/api/last-updated", { method: "POST" }).catch(() => {});
+    } catch {
+      // Keep remaining queue for next reconnect
+    }
+  }, [supabase, effectiveReadOnly]);
+
   const loadData = useCallback(async () => {
     if (isReadOnly && initialData) {
       setLoading(false);
@@ -123,6 +204,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
     try {
       setLoading(true);
+
+      // Flush any queued offline mutations when online
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        await flushOfflineQueue();
+      }
+
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
@@ -138,6 +225,10 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           if (profRes.ok) {
             const profData = await profRes.json();
             if (profData?.isProfessor) {
+              const pWeek = Number(profData.activeWeek) || 1;
+              const pDay = Number(profData.activeDay) || 1;
+              const pLast =
+                profData.lastUpdatedAt || profData.profile?.updated_at || new Date().toISOString();
               setIsProfessor(true);
               setProfile(profData.profile || null);
               setWeeks(profData.weeks || []);
@@ -145,17 +236,57 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
               setSubmission(profData.submission || null);
               setShareLink(null);
               setActivities(profData.activities || []);
-              setActiveWeek(Number(profData.activeWeek) || 1);
-              setActiveDay(Number(profData.activeDay) || 1);
-              setLastUpdated(
-                profData.lastUpdatedAt || profData.profile?.updated_at || new Date().toISOString()
-              );
+              setActiveWeek(pWeek);
+              setActiveDay(pDay);
+              setLastUpdated(pLast);
+              saveCachedSnapshot("professor", {
+                profile: profData.profile || null,
+                weeks: profData.weeks || [],
+                skills: [],
+                submission: profData.submission || null,
+                activities: profData.activities || [],
+                activeWeek: pWeek,
+                activeDay: pDay,
+                lastUpdatedAt: pLast,
+              });
               setLoading(false);
               return;
             }
           }
         } catch {
-          // Not a professor session
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            const cachedProf = loadCachedSnapshot("professor");
+            if (cachedProf) {
+              setIsProfessor(true);
+              setProfile(cachedProf.profile);
+              setWeeks(cachedProf.weeks);
+              setSkills([]);
+              setSubmission(cachedProf.submission);
+              setActivities(cachedProf.activities);
+              setActiveWeek(cachedProf.activeWeek);
+              setActiveDay(cachedProf.activeDay);
+              setLastUpdated(cachedProf.lastUpdatedAt);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const cachedLearner = loadCachedSnapshot("learner");
+          if (cachedLearner) {
+            setIsProfessor(false);
+            setProfile(cachedLearner.profile);
+            setWeeks(cachedLearner.weeks);
+            setSkills(cachedLearner.skills);
+            setSubmission(cachedLearner.submission);
+            setActivities(cachedLearner.activities);
+            setActiveWeek(cachedLearner.activeWeek);
+            setActiveDay(cachedLearner.activeDay);
+            setLastUpdated(cachedLearner.lastUpdatedAt);
+            setLoading(false);
+            return;
+          }
         }
 
         setIsProfessor(false);
@@ -279,10 +410,49 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       if (actsData) setActivities(actsData);
     } catch (err) {
       console.error("Error loading Skill Track data:", err);
+      if (isOfflineError(err)) {
+        const cached = loadCachedSnapshot("learner");
+        if (cached) {
+          setProfile(cached.profile);
+          setWeeks(cached.weeks);
+          setSkills(cached.skills);
+          setSubmission(cached.submission);
+          setActivities(cached.activities);
+          setActiveWeek(cached.activeWeek);
+          setActiveDay(cached.activeDay);
+          setLastUpdated(cached.lastUpdatedAt);
+        }
+      }
     } finally {
       setLoading(false);
     }
-  }, [supabase, isReadOnly, initialData]);
+  }, [supabase, isReadOnly, initialData, flushOfflineQueue]);
+
+  // Persist learner snapshot to localStorage whenever core data changes
+  useEffect(() => {
+    if (!isProfessor && !isReadOnly && profile) {
+      saveCachedSnapshot("learner", {
+        profile,
+        weeks,
+        skills,
+        submission,
+        activities,
+        activeWeek,
+        activeDay,
+        lastUpdatedAt: lastUpdated,
+      });
+    }
+  }, [isProfessor, isReadOnly, profile, weeks, skills, submission, activities, activeWeek, activeDay, lastUpdated]);
+
+  // Replay queued offline mutations when browser comes back online
+  useEffect(() => {
+    if (effectiveReadOnly) return;
+    const handleOnline = () => {
+      flushOfflineQueue().then(() => loadData());
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [effectiveReadOnly, flushOfflineQueue, loadData]);
 
   useEffect(() => {
     loadData();
@@ -329,6 +499,28 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     };
   }, [isProfessor]);
 
+  const earliestIncomplete = React.useMemo(() => findEarliestIncompleteDay(weeks), [weeks]);
+
+  const effectiveActiveWeek = React.useMemo(() => {
+    if (
+      earliestIncomplete &&
+      earliestIncomplete.week * 10 + earliestIncomplete.day < activeWeek * 10 + activeDay
+    ) {
+      return earliestIncomplete.week;
+    }
+    return activeWeek;
+  }, [earliestIncomplete, activeWeek, activeDay]);
+
+  const effectiveActiveDay = React.useMemo(() => {
+    if (
+      earliestIncomplete &&
+      earliestIncomplete.week * 10 + earliestIncomplete.day < activeWeek * 10 + activeDay
+    ) {
+      return earliestIncomplete.day;
+    }
+    return activeDay;
+  }, [earliestIncomplete, activeWeek, activeDay]);
+
   const setChecklistDay = async (
     week: number,
     day: number
@@ -351,10 +543,24 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       if (data.lastUpdatedAt) setLastUpdated(data.lastUpdatedAt);
       setSaveStatus("saved");
       return { ok: true };
-    } catch {
+    } catch (err) {
+      if (isOfflineError(err)) {
+        setActiveWeek(week);
+        setActiveDay(day);
+        setSaveStatus("saved");
+        return { ok: true };
+      }
       setSaveStatus("error");
       return { ok: false, error: "Failed to save checklist selection." };
     }
+  };
+
+  const advanceChecklistToNext = async (): Promise<boolean> => {
+    if (effectiveReadOnly) return false;
+    const next = findNextIncompleteDayAfter(weeks, effectiveActiveWeek, effectiveActiveDay);
+    if (!next) return false;
+    const res = await setChecklistDay(next.week, next.day);
+    return res.ok;
   };
 
   const toggleProblemSolved = async (problemId: string, isSolved: boolean, solutionNotes?: string) => {
@@ -401,6 +607,23 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setSaveStatus("saved");
       return true;
     } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "problems",
+          op: "update",
+          matchCol: "id",
+          matchVal: problemId,
+          payload: {
+            is_solved: isSolved,
+            solution_notes: solutionNotes,
+            solved_at: isSolved ? timestamp : null,
+            updated_at: timestamp,
+          },
+        });
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
       console.error("Failed to update problem:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
@@ -447,6 +670,22 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setSaveStatus("saved");
       return true;
     } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "plan_days",
+          op: "update",
+          matchCol: "id",
+          matchVal: dayId,
+          payload: {
+            is_completed: isCompleted,
+            completed_at: isCompleted ? timestamp : null,
+            updated_at: timestamp,
+          },
+        });
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
       console.error("Failed to update day:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
@@ -481,65 +720,279 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setSaveStatus("saved");
       return true;
     } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "plan_days",
+          op: "update",
+          matchCol: "id",
+          matchVal: dayId,
+          payload: { notes, updated_at: timestamp },
+        });
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
       console.error("Failed to save day notes:", err);
       setSaveStatus("error");
       return false;
     }
   };
 
-  const saveAllSolutions = async (
-    dayNotesUpdates: Array<{ dayId: string; notes: string }>,
-    projectUrlUpdates: Array<{ projectId: string; github_url: string }>
-  ) => {
+  const saveDayDraft = async (
+    dayId: string,
+    notes: string,
+    day7Url?: { projectId: string; url: string }
+  ): Promise<boolean> => {
     if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
 
-    const notesMap = new Map(dayNotesUpdates.map((u) => [u.dayId, u.notes]));
-    const urlMap = new Map(projectUrlUpdates.map((u) => [u.projectId, u.github_url]));
-
     setWeeks((prev) =>
       prev.map((w) => ({
         ...w,
         days: (w.days || []).map((d) =>
-          notesMap.has(d.id)
-            ? { ...d, notes: notesMap.get(d.id)!, updated_at: timestamp }
-            : d
+          d.id === dayId ? { ...d, notes, updated_at: timestamp } : d
         ),
-        projects: (w.projects || []).map((pr) =>
-          urlMap.has(pr.id)
-            ? { ...pr, github_url: urlMap.get(pr.id)!, updated_at: timestamp }
-            : pr
-        ),
+        projects:
+          day7Url
+            ? (w.projects || []).map((pr) =>
+                pr.id === day7Url.projectId
+                  ? { ...pr, github_url: day7Url.url, updated_at: timestamp }
+                  : pr
+              )
+            : w.projects,
       }))
     );
 
     try {
       if (profile?.id && !profile.id.startsWith("learner-")) {
-        for (const item of dayNotesUpdates) {
-          const { error } = await supabase
-            .from("plan_days")
-            .update({ notes: item.notes, updated_at: timestamp })
-            .eq("id", item.dayId);
-          if (error) throw error;
-        }
-        for (const item of projectUrlUpdates) {
-          const { error } = await supabase
+        const { error: dayErr } = await supabase
+          .from("plan_days")
+          .update({ notes, updated_at: timestamp })
+          .eq("id", dayId);
+        if (dayErr) throw dayErr;
+
+        if (day7Url) {
+          const { error: projErr } = await supabase
             .from("weekly_projects")
-            .update({ github_url: item.github_url, updated_at: timestamp })
-            .eq("id", item.projectId);
-          if (error) throw error;
+            .update({ github_url: day7Url.url, updated_at: timestamp })
+            .eq("id", day7Url.projectId);
+          if (projErr) throw projErr;
         }
       }
       void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
-      console.error("Failed to save solutions:", err);
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "plan_days",
+          op: "update",
+          matchCol: "id",
+          matchVal: dayId,
+          payload: { notes, updated_at: timestamp },
+        });
+        if (day7Url) {
+          enqueueOfflineMutation({
+            table: "weekly_projects",
+            op: "update",
+            matchCol: "id",
+            matchVal: day7Url.projectId,
+            payload: { github_url: day7Url.url, updated_at: timestamp },
+          });
+        }
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
+      console.error("Failed to save draft:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
       return false;
+    }
+  };
+
+  const submitDaySolution = async (
+    dayId: string,
+    weekNumber: number,
+    dayNumber: number
+  ): Promise<{ ok: boolean; completed: boolean; error?: string }> => {
+    if (effectiveReadOnly) return { ok: false, completed: false, error: "Read-only session" };
+
+    const targetWeek = weeks.find((w) => w.week_number === weekNumber);
+    const targetDay = targetWeek?.days?.find((d) => d.id === dayId);
+    if (!targetWeek || !targetDay) {
+      return { ok: false, completed: false, error: "Day not found" };
+    }
+
+    const savedNotes = (targetDay.notes || "").trim();
+    const savedUrl = (targetWeek.projects?.[0]?.github_url || "").trim();
+
+    if (dayNumber === 7 && savedUrl) {
+      try {
+        const parsed = new URL(savedUrl);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return {
+            ok: false,
+            completed: targetDay.is_completed,
+            error: "Please enter a valid URL starting with http:// or https:// and save first.",
+          };
+        }
+      } catch {
+        return {
+          ok: false,
+          completed: targetDay.is_completed,
+          error: "Please enter a valid URL starting with http:// or https:// and save first.",
+        };
+      }
+    }
+
+    const shouldComplete =
+      dayNumber === 7
+        ? savedNotes.length > 0 || savedUrl.length > 0
+        : savedNotes.length > 0;
+
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    setWeeks((prev) =>
+      prev.map((w) => {
+        if (w.week_number !== weekNumber) return w;
+        return {
+          ...w,
+          days: (w.days || []).map((d) => {
+            if (d.id !== dayId) return d;
+            return {
+              ...d,
+              is_completed: shouldComplete,
+              completed_at: shouldComplete ? d.completed_at || timestamp : null,
+              updated_at: timestamp,
+              problems:
+                dayNumber <= 6
+                  ? (d.problems || []).map((p) => ({
+                      ...p,
+                      is_solved: shouldComplete,
+                      solved_at: shouldComplete ? p.solved_at || timestamp : null,
+                      updated_at: timestamp,
+                    }))
+                  : d.problems,
+            };
+          }),
+          projects:
+            dayNumber === 7
+              ? (w.projects || []).map((pr) => ({
+                  ...pr,
+                  is_completed: shouldComplete,
+                  completed_at: shouldComplete ? pr.completed_at || timestamp : null,
+                  updated_at: timestamp,
+                }))
+              : w.projects,
+        };
+      })
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        const { error: dayErr } = await supabase
+          .from("plan_days")
+          .update({
+            is_completed: shouldComplete,
+            completed_at: shouldComplete ? targetDay.completed_at || timestamp : null,
+            updated_at: timestamp,
+          })
+          .eq("id", dayId);
+        if (dayErr) throw dayErr;
+
+        if (dayNumber <= 6) {
+          const { error: probErr } = await supabase
+            .from("problems")
+            .update({
+              is_solved: shouldComplete,
+              solved_at: shouldComplete ? timestamp : null,
+              updated_at: timestamp,
+            })
+            .eq("day_id", dayId);
+          if (probErr) throw probErr;
+        } else {
+          const { error: projErr } = await supabase
+            .from("weekly_projects")
+            .update({
+              is_completed: shouldComplete,
+              completed_at: shouldComplete ? timestamp : null,
+              updated_at: timestamp,
+            })
+            .eq("week_id", targetWeek.id);
+          if (projErr) throw projErr;
+        }
+      }
+      void bumpLastUpdated(timestamp);
+      if (!shouldComplete && weekNumber * 10 + dayNumber < activeWeek * 10 + activeDay) {
+        // Move active pointer back to the earliest incomplete day on the server
+        const updatedWeeks = weeks.map((w) =>
+          w.week_number !== weekNumber
+            ? w
+            : {
+                ...w,
+                days: (w.days || []).map((d) =>
+                  d.id === dayId ? { ...d, is_completed: false } : d
+                ),
+              }
+        );
+        const earliest = findEarliestIncompleteDay(updatedWeeks);
+        if (earliest) {
+          void setChecklistDay(earliest.week, earliest.day);
+        }
+      }
+      setSaveStatus("saved");
+      return { ok: true, completed: shouldComplete };
+    } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "plan_days",
+          op: "update",
+          matchCol: "id",
+          matchVal: dayId,
+          payload: {
+            is_completed: shouldComplete,
+            completed_at: shouldComplete ? targetDay.completed_at || timestamp : null,
+            updated_at: timestamp,
+          },
+        });
+        if (dayNumber <= 6) {
+          enqueueOfflineMutation({
+            table: "problems",
+            op: "update",
+            matchCol: "day_id",
+            matchVal: dayId,
+            payload: {
+              is_solved: shouldComplete,
+              solved_at: shouldComplete ? timestamp : null,
+              updated_at: timestamp,
+            },
+          });
+        } else {
+          enqueueOfflineMutation({
+            table: "weekly_projects",
+            op: "update",
+            matchCol: "week_id",
+            matchVal: targetWeek.id,
+            payload: {
+              is_completed: shouldComplete,
+              completed_at: shouldComplete ? timestamp : null,
+              updated_at: timestamp,
+            },
+          });
+        }
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return { ok: true, completed: shouldComplete };
+      }
+      console.error("Failed to submit day solution:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return { ok: false, completed: targetDay.is_completed, error: "Failed to submit solution." };
     }
   };
 
@@ -571,6 +1024,18 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setSaveStatus("saved");
       return true;
     } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "plan_days",
+          op: "update",
+          matchCol: "id",
+          matchVal: dayId,
+          payload: { concepts, updated_at: timestamp },
+        });
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
       console.error("Failed to save day concepts:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
@@ -684,6 +1149,18 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       setSaveStatus("saved");
       return true;
     } catch (err) {
+      if (isOfflineError(err)) {
+        enqueueOfflineMutation({
+          table: "problems",
+          op: "update",
+          matchCol: "id",
+          matchVal: problemId,
+          payload: { ...updates, updated_at: timestamp },
+        });
+        setLastUpdated(timestamp);
+        setSaveStatus("saved");
+        return true;
+      }
       console.error("Failed to update problem:", err);
       setWeeks(previousWeeks);
       setSaveStatus("error");
@@ -1230,16 +1707,18 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         loading,
         saveStatus,
         lastUpdated,
-        activeWeek,
-        activeDay,
+        activeWeek: effectiveActiveWeek,
+        activeDay: effectiveActiveDay,
         isReadOnly: effectiveReadOnly,
         isProfessor,
         refreshData: loadData,
         setChecklistDay,
+        advanceChecklistToNext,
         toggleProblemSolved,
         toggleDayCompleted,
         updateDayNotes,
-        saveAllSolutions,
+        saveDayDraft,
+        submitDaySolution,
         updateDayConcepts,
         addProblem,
         updateProblem,

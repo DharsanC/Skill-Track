@@ -109,7 +109,7 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={!initialData ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : ""}>
             <div>
               <label htmlFor="skill-category" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
                 Category
@@ -128,23 +128,25 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
               </select>
             </div>
 
-            <div>
-              <label htmlFor="skill-level" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
-                Proficiency Level
-              </label>
-              <select
-                id="skill-level"
-                value={level}
-                onChange={(e) => setLevel(e.target.value as SkillLevel)}
-                className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
-              >
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {!initialData && (
+              <div>
+                <label htmlFor="skill-level" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
+                  Proficiency Level
+                </label>
+                <select
+                  id="skill-level"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value as SkillLevel)}
+                  className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
+                >
+                  {LEVELS.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div>

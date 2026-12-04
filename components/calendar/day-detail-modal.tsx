@@ -11,8 +11,6 @@ import { formatDate } from "@/lib/utils";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
 import {
-  CheckCircle2,
-  Circle,
   Calendar,
   Sparkles,
   Edit2,
@@ -39,8 +37,6 @@ export function DayDetailModal({
   isReadOnly = false,
 }: DayDetailModalProps) {
   const {
-    toggleProblemSolved,
-    toggleDayCompleted,
     updateDayConcepts,
     addProblem,
     updateProblem,
@@ -92,29 +88,6 @@ export function DayDetailModal({
 
   const problems = day.problems || [];
   const solvedCount = problems.filter((p) => p.is_solved).length;
-
-  const handleToggleProblem = async (prob: Problem) => {
-    if (isReadOnly) return;
-    const ok = await toggleProblemSolved(prob.id, !prob.is_solved);
-    if (ok) {
-      success(
-        prob.is_solved ? "Marked as unsolved" : "Problem solved!",
-        prob.title
-      );
-    }
-  };
-
-  const handleToggleDay = async () => {
-    if (isReadOnly) return;
-    const nextState = !day.is_completed;
-    const ok = await toggleDayCompleted(day.id, nextState);
-    if (ok) {
-      success(
-        nextState ? "Day completed!" : "Day marked incomplete",
-        `Week ${weekNumber} Day ${day.day_number}`
-      );
-    }
-  };
 
   // Concept handlers
   const startEditConcept = () => {
@@ -228,35 +201,19 @@ export function DayDetailModal({
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-2xl">
       <div className="space-y-5">
         {/* Header */}
-        <div className="border-b border-[var(--border-subtle)] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-10">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="indigo" className="font-mono tabular-nums">
-                Week {weekNumber} · Day {day.day_number}
-              </Badge>
-              <div className="flex items-center text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
-                <Calendar className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
-                {formatDate(calculatedDate)}
-              </div>
+        <div className="border-b border-[var(--border-subtle)] pb-4 pr-10">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="indigo" className="font-mono tabular-nums">
+              Week {weekNumber} · Day {day.day_number}
+            </Badge>
+            <div className="flex items-center text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
+              <Calendar className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
+              {formatDate(calculatedDate)}
             </div>
-            <h2 className="text-[20px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] mt-2">
-              {day.title}
-            </h2>
           </div>
-
-          {!isReadOnly && (
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                variant={day.is_completed ? "default" : "outline"}
-                size="sm"
-                onClick={handleToggleDay}
-                className="min-h-[44px]"
-              >
-                <CheckCircle2 className="h-4 w-4 mr-1.5" strokeWidth={1.75} />
-                {day.is_completed ? "Completed" : "Mark Complete"}
-              </Button>
-            </div>
-          )}
+          <h2 className="text-[20px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] mt-2">
+            {day.title}
+          </h2>
         </div>
 
         {/* Learning Focus & Concepts Section */}
@@ -413,30 +370,8 @@ export function DayDetailModal({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        {!isReadOnly ? (
-                          <button
-                            onClick={() => handleToggleProblem(prob)}
-                            className="min-h-[44px] min-w-[44px] -ml-2 -mt-2 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] shrink-0"
-                            aria-label="Toggle problem solved"
-                          >
-                            {prob.is_solved ? (
-                              <CheckCircle2 className="h-5 w-5 text-[var(--status-success)]" strokeWidth={2} />
-                            ) : (
-                              <Circle className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} />
-                            )}
-                          </button>
-                        ) : (
-                          <div className="mt-0.5 shrink-0">
-                            {prob.is_solved ? (
-                              <CheckCircle2 className="h-5 w-5 text-[var(--status-success)]" strokeWidth={2} />
-                            ) : (
-                              <Circle className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.75} />
-                            )}
-                          </div>
-                        )}
-
-                        <h4 className="text-[15px] font-bold leading-[1.35] text-[var(--text-primary)] pt-0.5">
+                      <div className="min-w-0">
+                        <h4 className="text-[15px] font-bold leading-[1.35] text-[var(--text-primary)]">
                           Problem {idx + 1}: {prob.title}
                         </h4>
                       </div>
@@ -560,7 +495,7 @@ export function DayDetailModal({
                         </div>
                       </div>
                     ) : (
-                      <div className="text-[13px] leading-[1.6] space-y-2.5 pl-0 sm:pl-9">
+                      <div className="text-[13px] leading-[1.6] space-y-2.5">
                         {prob.scenario && (
                           <p className="text-[var(--text-secondary)] max-w-[65ch]">
                             <strong className="font-semibold text-[var(--text-primary)]">Scenario:</strong>{" "}

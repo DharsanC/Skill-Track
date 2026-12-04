@@ -17,7 +17,6 @@ import {
   Send,
   Zap,
   TrendingUp,
-  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -53,17 +52,13 @@ export default function DashboardPage() {
     lastUpdated,
     activeWeek,
     activeDay,
-    setChecklistDay,
+    advanceChecklistToNext,
     isReadOnly,
     isProfessor,
   } = useSkillTrack();
   const { success, error } = useToast();
 
-  const [isSettingChecklist, setIsSettingChecklist] = useState(false);
-  const [selectedWeek, setSelectedWeek] = useState<number>(activeWeek);
-  const [selectedDay, setSelectedDay] = useState<number>(activeDay);
-  const [checklistError, setChecklistError] = useState("");
-  const [savingChecklist, setSavingChecklist] = useState(false);
+  const [advancingNext, setAdvancingNext] = useState(false);
 
   const hasPlan = weeks.length > 0;
   const totalDays = 84;
@@ -117,28 +112,20 @@ export default function DashboardPage() {
     ? (lastCompletedDay.problems || []).filter((p) => p.is_solved).length
     : 0;
 
-  const openChecklistSelector = () => {
-    const nextDay = activeDay < 7 ? activeDay + 1 : 1;
-    const nextWeek = activeDay < 7 ? activeWeek : Math.min(12, activeWeek + 1);
-    setSelectedWeek(nextWeek);
-    setSelectedDay(nextDay);
-    setChecklistError("");
-    setIsSettingChecklist(true);
-  };
+  const all84Completed =
+    weeks.length > 0 &&
+    weeks.every(
+      (w) => (w.days || []).length > 0 && (w.days || []).every((d) => d.is_completed)
+    );
 
-  const handleConfirmChecklist = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setChecklistError("");
-    setSavingChecklist(true);
-    const res = await setChecklistDay(selectedWeek, selectedDay);
-    setSavingChecklist(false);
-    if (res.ok) {
-      setIsSettingChecklist(false);
-      success("Today's Checklist updated", `Week ${selectedWeek} · Day ${selectedDay}`);
+  const handleNextDay = async () => {
+    setAdvancingNext(true);
+    const ok = await advanceChecklistToNext();
+    setAdvancingNext(false);
+    if (ok) {
+      success("Moved to next incomplete day");
     } else {
-      const msg = res.error || "Unable to set Today's Checklist.";
-      setChecklistError(msg);
-      error("Cannot set checklist", msg);
+      error("Could not advance to the next day");
     }
   };
 
@@ -357,49 +344,65 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                      {activeDay === 7
-                        ? (activeWeekData?.projects || []).map((proj) => (
-                            <div
-                              key={proj.id}
-                              className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                {proj.is_completed ? (
-                                  <CheckCircle2
-                                    className="h-4 w-4 shrink-0 text-[var(--status-success)]"
-                                    strokeWidth={2}
-                                  />
-                                ) : (
-                                  <Circle
-                                    className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                                    strokeWidth={1.75}
-                                  />
-                                )}
-                                <span
-                                  className={`truncate ${
-                                    proj.is_completed
-                                      ? "line-through text-[var(--text-muted)]"
-                                      : "font-medium text-[var(--text-primary)]"
-                                  }`}
-                                >
-                                  {proj.title}
-                                </span>
-                              </div>
-                              <Badge
-                                variant={proj.is_completed ? "success" : "secondary"}
-                                className="shrink-0"
+                      {activeDay === 7 ? (
+                        (activeWeekData?.projects || []).length === 0 ? (
+                          <p className="py-3 text-[13px] text-[var(--text-muted)]">
+                            No tasks listed for Day 7.
+                          </p>
+                        ) : (
+                          (activeWeekData?.projects || []).map((proj) => {
+                            const itemDone = todayDayData.is_completed;
+                            return (
+                              <div
+                                key={proj.id}
+                                className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
                               >
-                                {proj.is_completed ? "Done" : "Pending"}
-                              </Badge>
-                            </div>
-                          ))
-                        : (todayDayData.problems || []).map((prob) => (
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  {itemDone ? (
+                                    <CheckCircle2
+                                      className="h-4 w-4 shrink-0 text-[var(--status-success)]"
+                                      strokeWidth={2}
+                                    />
+                                  ) : (
+                                    <Circle
+                                      className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                                      strokeWidth={1.75}
+                                    />
+                                  )}
+                                  <span
+                                    className={`truncate ${
+                                      itemDone
+                                        ? "line-through text-[var(--text-muted)]"
+                                        : "font-medium text-[var(--text-primary)]"
+                                    }`}
+                                  >
+                                    {proj.title}
+                                  </span>
+                                </div>
+                                <Badge
+                                  variant={itemDone ? "success" : "secondary"}
+                                  className="shrink-0"
+                                >
+                                  {itemDone ? "Done" : "Pending"}
+                                </Badge>
+                              </div>
+                            );
+                          })
+                        )
+                      ) : (todayDayData.problems || []).length === 0 ? (
+                        <p className="py-3 text-[13px] text-[var(--text-muted)]">
+                          No problems listed for this day.
+                        </p>
+                      ) : (
+                        (todayDayData.problems || []).map((prob) => {
+                          const itemDone = todayDayData.is_completed;
+                          return (
                             <div
                               key={prob.id}
                               className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                {prob.is_solved ? (
+                                {itemDone ? (
                                   <CheckCircle2
                                     className="h-4 w-4 shrink-0 text-[var(--status-success)]"
                                     strokeWidth={2}
@@ -412,7 +415,7 @@ export default function DashboardPage() {
                                 )}
                                 <span
                                   className={`truncate ${
-                                    prob.is_solved
+                                    itemDone
                                       ? "line-through text-[var(--text-muted)]"
                                       : "font-medium text-[var(--text-primary)]"
                                   }`}
@@ -421,114 +424,48 @@ export default function DashboardPage() {
                                 </span>
                               </div>
                               <Badge
-                                variant={prob.is_solved ? "success" : "secondary"}
+                                variant={itemDone ? "success" : "secondary"}
                                 className="shrink-0"
                               >
-                                {prob.is_solved ? "Solved" : "Pending"}
+                                {itemDone ? "Solved" : "Pending"}
                               </Badge>
                             </div>
-                          ))}
+                          );
+                        })
+                      )}
                     </div>
 
-                    {!isReadOnly && (
-                      <div className="space-y-2.5 pt-1">
-                        <Link
-                          href={`/calendar?week=${activeWeek}&day=${activeDay}`}
-                          className="block w-full"
-                        >
-                          <Button className="w-full">Open Day Details</Button>
-                        </Link>
-
-                        {!isSettingChecklist ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full"
-                            onClick={openChecklistSelector}
+                    {!todayDayData.is_completed ? (
+                      <div className="space-y-3 pt-1">
+                        <p className="text-[13px] text-[var(--text-secondary)]">
+                          Complete today&apos;s checklist by submitting your solution.
+                        </p>
+                        {!isReadOnly && (
+                          <Link
+                            href={`/submit?week=${activeWeek}&day=${activeDay}`}
+                            className="block w-full"
                           >
-                            <SlidersHorizontal className="h-3.5 w-3.5 mr-2" strokeWidth={1.75} />
-                            Set Today&apos;s Checklist
-                          </Button>
-                        ) : (
-                          <form
-                            onSubmit={handleConfirmChecklist}
-                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 space-y-3"
-                          >
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label
-                                  htmlFor="checklist-week"
-                                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
-                                >
-                                  Week
-                                </label>
-                                <select
-                                  id="checklist-week"
-                                  value={selectedWeek}
-                                  onChange={(e) => {
-                                    setSelectedWeek(Number(e.target.value));
-                                    if (checklistError) setChecklistError("");
-                                  }}
-                                  className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-primary)]"
-                                >
-                                  {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => (
-                                    <option key={w} value={w}>
-                                      Week {w}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div>
-                                <label
-                                  htmlFor="checklist-day"
-                                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
-                                >
-                                  Day
-                                </label>
-                                <select
-                                  id="checklist-day"
-                                  value={selectedDay}
-                                  onChange={(e) => {
-                                    setSelectedDay(Number(e.target.value));
-                                    if (checklistError) setChecklistError("");
-                                  }}
-                                  className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-primary)]"
-                                >
-                                  {Array.from({ length: 7 }, (_, i) => i + 1).map((d) => (
-                                    <option key={d} value={d}>
-                                      Day {d}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            </div>
-
-                            {checklistError && (
-                              <p className="text-[12px] font-medium text-[var(--status-danger)]">
-                                {checklistError}
-                              </p>
-                            )}
-
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setIsSettingChecklist(false);
-                                  setChecklistError("");
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                              <Button type="submit" size="sm" isLoading={savingChecklist}>
-                                Confirm
-                              </Button>
-                            </div>
-                          </form>
+                            <Button type="button" className="w-full">
+                              <Send className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                              Submit
+                            </Button>
+                          </Link>
                         )}
                       </div>
-                    )}
+                    ) : all84Completed ? (
+                      <div className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-soft)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--status-success)] text-center">
+                        All 12 weeks completed
+                      </div>
+                    ) : !isReadOnly ? (
+                      <Button
+                        type="button"
+                        className="w-full"
+                        onClick={handleNextDay}
+                        isLoading={advancingNext}
+                      >
+                        Next <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                      </Button>
+                    ) : null}
                   </div>
                 )}
               </div>
