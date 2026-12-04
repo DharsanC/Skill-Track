@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   TrendingUp,
-  Flame,
   Award,
   Code2,
   Sparkles,
@@ -17,7 +16,7 @@ import {
 } from "lucide-react";
 
 export default function ProgressPage() {
-  const { profile, weeks, skills } = useSkillTrack();
+  const { profile, weeks, skills, isReadOnly } = useSkillTrack();
 
   const hasPlan = weeks.length > 0;
   const startDate = profile?.start_date || "";
@@ -49,21 +48,6 @@ export default function ProgressPage() {
     0
   );
 
-  let currentStreak = 0;
-  let maxStreak = 0;
-  let tempStreak = 0;
-
-  const allDaysInOrder = weeks.flatMap((w) => w.days || []);
-  for (const day of allDaysInOrder) {
-    if (day.is_completed) {
-      tempStreak++;
-      if (tempStreak > maxStreak) maxStreak = tempStreak;
-    } else {
-      tempStreak = 0;
-    }
-  }
-  currentStreak = tempStreak;
-
   const skillsByCategory = skills.reduce((acc, skill) => {
     if (!acc[skill.category]) acc[skill.category] = [];
     acc[skill.category].push(skill);
@@ -72,7 +56,7 @@ export default function ProgressPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Header title="Progress & Analytics" />
+      <Header title="Progress & Analytics" isReadOnly={isReadOnly} />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Page Heading */}
@@ -85,20 +69,14 @@ export default function ProgressPage() {
           </p>
         </section>
 
-        {/* Top Summary Figures */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Top Summary Figures (3 balanced cards) */}
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             title="Overall Completion"
             value={`${overallPercentage}%`}
             subtitle={`${completedDays} of 84 days`}
             progressValue={overallPercentage}
             icon={TrendingUp}
-          />
-          <StatCard
-            title="Learning Streak"
-            value={`${currentStreak}d`}
-            subtitle={`Best streak: ${maxStreak} days`}
-            icon={Flame}
           />
           <StatCard
             title="Problems Solved"
@@ -286,25 +264,18 @@ export default function ProgressPage() {
         </section>
 
         {/* Categorized Competency Progress */}
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
-              Categorized Competency Progress
-            </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
-              Mastery status across your tracked AI Engineer skill categories.
-            </p>
-          </div>
-
-          {skills.length === 0 ? (
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center space-y-1.5 shadow-sm">
-              <p className="text-[15px] font-bold text-[var(--text-primary)]">No skills tracked yet</p>
-              <p className="text-[13px] text-[var(--text-secondary)]">
-                Add skills in the Skills section to see your category breakdown here.
+        {skills.length > 0 && (
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
+                Categorized Competency Progress
+              </h2>
+              <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+                Mastery status across your tracked AI Engineer skill categories.
               </p>
             </div>
-          ) : (
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {Object.entries(skillsByCategory).map(([category, catSkills]) => {
                 const completedCount = catSkills.filter((s) => s.status === "Completed").length;
@@ -355,8 +326,8 @@ export default function ProgressPage() {
                 );
               })}
             </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );

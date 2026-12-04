@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
@@ -8,10 +9,8 @@ import { PlanDay, PlanWeek, WeeklyProject } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatTime } from "@/lib/utils";
 import {
-  Send,
   CheckCircle2,
   Save,
-  Undo2,
   FolderGit2,
   ChevronDown,
   ChevronRight,
@@ -19,6 +18,7 @@ import {
   Link as LinkIcon,
   Sparkles,
   Code2,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,35 +35,31 @@ function isValidHttpUrl(value: string): boolean {
 }
 
 interface Day1To6SubmitCardProps {
+  weekNumber: number;
   day: PlanDay;
+  solutionValue: string;
   isReadOnly: boolean;
-  onSaveSolution: (dayId: string, text: string) => Promise<boolean>;
+  isHighlighted?: boolean;
+  onSolutionChange: (dayId: string, value: string) => void;
 }
 
-function Day1To6SubmitCard({ day, isReadOnly, onSaveSolution }: Day1To6SubmitCardProps) {
-  const [solution, setSolution] = useState(day.notes || "");
-  const [saving, setSaving] = useState(false);
-  const [savedFlag, setSavedFlag] = useState(false);
-
-  useEffect(() => {
-    setSolution(day.notes || "");
-  }, [day.notes]);
-
-  const handleSave = async () => {
-    if (isReadOnly) return;
-    setSaving(true);
-    setSavedFlag(false);
-    const ok = await onSaveSolution(day.id, solution);
-    setSaving(false);
-    if (ok) {
-      setSavedFlag(true);
-    }
-  };
-
+function Day1To6SubmitCard({
+  weekNumber,
+  day,
+  solutionValue,
+  isReadOnly,
+  isHighlighted = false,
+  onSolutionChange,
+}: Day1To6SubmitCardProps) {
   const problems = day.problems || [];
 
   return (
-    <div className="p-5 space-y-4">
+    <div
+      id={`submit-week-${weekNumber}-day-${day.day_number}`}
+      className={`p-5 space-y-4 transition-colors duration-300 ${
+        isHighlighted ? "ring-2 ring-inset ring-[var(--accent-primary)] bg-[var(--accent-primary-soft)]/25" : ""
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="text-[13px] font-mono tabular-nums font-bold text-[var(--text-primary)]">
@@ -131,50 +127,30 @@ function Day1To6SubmitCard({ day, isReadOnly, onSaveSolution }: Day1To6SubmitCar
         )}
       </div>
 
-      {/* 3. Solution Textarea */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={`solution-day-${day.id}`}
-            className="text-[12px] font-semibold text-[var(--text-primary)]"
-          >
-            Solution
-          </label>
-          {savedFlag && (
-            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--status-success)]">
-              <Check className="h-3.5 w-3.5" strokeWidth={2} />
-              Saved
-            </span>
-          )}
-        </div>
-        <Textarea
-          id={`solution-day-${day.id}`}
-          placeholder={
-            isReadOnly
-              ? "No solution submitted for this day."
-              : "Write your solution, approach, or code notes..."
-          }
-          value={solution}
-          onChange={(e) => {
-            setSolution(e.target.value);
-            if (savedFlag) setSavedFlag(false);
-          }}
-          disabled={isReadOnly}
-          className="resize-y"
-        />
-        {!isReadOnly && (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              isLoading={saving}
-              className="min-h-[44px]"
-            >
-              <Save className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
-              Save Solution
-            </Button>
+      {/* 3. Solution */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor={`solution-day-${day.id}`}
+          className="text-[12px] font-semibold text-[var(--text-primary)] block"
+        >
+          Solution
+        </label>
+        {isReadOnly ? (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--text-primary)] whitespace-pre-wrap">
+            {solutionValue.trim() ? (
+              solutionValue
+            ) : (
+              <span className="text-[var(--text-muted)]">No solution submitted for this day.</span>
+            )}
           </div>
+        ) : (
+          <Textarea
+            id={`solution-day-${day.id}`}
+            placeholder="Write your solution, approach, or code notes..."
+            value={solutionValue}
+            onChange={(e) => onSolutionChange(day.id, e.target.value)}
+            className="resize-y"
+          />
         )}
       </div>
     </div>
@@ -184,65 +160,38 @@ function Day1To6SubmitCard({ day, isReadOnly, onSaveSolution }: Day1To6SubmitCar
 interface Day7SubmitCardProps {
   week: PlanWeek;
   day7: PlanDay | undefined;
+  urlValue: string;
+  urlError: string;
+  solutionValue: string;
   isReadOnly: boolean;
-  onSaveSolution: (dayId: string, text: string) => Promise<boolean>;
-  onSaveProjectUrl: (projectId: string, url: string) => Promise<boolean>;
+  isHighlighted?: boolean;
+  onUrlChange: (weekNumber: number, value: string) => void;
+  onSolutionChange: (dayId: string, value: string) => void;
 }
 
 function Day7SubmitCard({
   week,
   day7,
+  urlValue,
+  urlError,
+  solutionValue,
   isReadOnly,
-  onSaveSolution,
-  onSaveProjectUrl,
+  isHighlighted = false,
+  onUrlChange,
+  onSolutionChange,
 }: Day7SubmitCardProps) {
   const projects = week.projects || [];
   const primaryProject = projects[0];
-  const initialUrl = primaryProject?.github_url || "";
-
-  const [url, setUrl] = useState(initialUrl);
-  const [urlError, setUrlError] = useState("");
-  const [solution, setSolution] = useState(day7?.notes || "");
-  const [saving, setSaving] = useState(false);
-  const [savedFlag, setSavedFlag] = useState(false);
-
-  useEffect(() => {
-    setUrl(primaryProject?.github_url || "");
-  }, [primaryProject?.github_url]);
-
-  useEffect(() => {
-    setSolution(day7?.notes || "");
-  }, [day7?.notes]);
-
-  const handleSaveDay7 = async () => {
-    if (isReadOnly) return;
-    const trimmedUrl = url.trim();
-    if (trimmedUrl && !isValidHttpUrl(trimmedUrl)) {
-      setUrlError("Please enter a valid URL starting with http:// or https://");
-      return;
-    }
-    setUrlError("");
-    setSaving(true);
-    setSavedFlag(false);
-
-    let ok = true;
-    if (primaryProject) {
-      const urlOk = await onSaveProjectUrl(primaryProject.id, trimmedUrl);
-      if (!urlOk) ok = false;
-    }
-    if (day7) {
-      const solOk = await onSaveSolution(day7.id, solution);
-      if (!solOk) ok = false;
-    }
-
-    setSaving(false);
-    if (ok) {
-      setSavedFlag(true);
-    }
-  };
 
   return (
-    <div className="p-5 space-y-4 bg-[var(--accent-primary-soft)]/25">
+    <div
+      id={`submit-week-${week.week_number}-day-7`}
+      className={`p-5 space-y-4 transition-colors duration-300 ${
+        isHighlighted
+          ? "ring-2 ring-inset ring-[var(--accent-primary)] bg-[var(--accent-primary-soft)]/35"
+          : "bg-[var(--accent-primary-soft)]/25"
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="text-[13px] font-mono tabular-nums font-bold text-[var(--accent-primary)]">
@@ -312,7 +261,7 @@ function Day7SubmitCard({
         )}
       </div>
 
-      {/* 3. URL Input (Day 7 only) */}
+      {/* 3. URL (Day 7 only) */}
       <div className="space-y-1.5">
         <label
           htmlFor={`url-week-${week.week_number}`}
@@ -321,126 +270,234 @@ function Day7SubmitCard({
           <LinkIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.75} />
           Project / Repository URL
         </label>
-        <Input
-          id={`url-week-${week.week_number}`}
-          type="url"
-          placeholder="https://github.com/username/project"
-          value={url}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            if (urlError) setUrlError("");
-            if (savedFlag) setSavedFlag(false);
-          }}
-          disabled={isReadOnly || !primaryProject}
-        />
-        {urlError && (
-          <p className="text-[12px] font-medium text-[var(--status-danger)]">
-            {urlError}
-          </p>
+        {isReadOnly ? (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-[13px] font-mono break-all">
+            {urlValue.trim() ? (
+              <a
+                href={urlValue}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[var(--accent-primary)] hover:underline"
+              >
+                {urlValue}
+              </a>
+            ) : (
+              <span className="text-[var(--text-muted)]">No URL submitted.</span>
+            )}
+          </div>
+        ) : (
+          <>
+            <Input
+              id={`url-week-${week.week_number}`}
+              type="url"
+              placeholder="https://github.com/username/project"
+              value={urlValue}
+              onChange={(e) => onUrlChange(week.week_number, e.target.value)}
+              disabled={!primaryProject}
+            />
+            {urlError && (
+              <p className="text-[12px] font-medium text-[var(--status-danger)]">
+                {urlError}
+              </p>
+            )}
+          </>
         )}
       </div>
 
-      {/* 4. Solution Textarea */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={`solution-week-${week.week_number}-day-7`}
-            className="text-[12px] font-semibold text-[var(--text-primary)]"
-          >
-            Solution
-          </label>
-          {savedFlag && (
-            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--status-success)]">
-              <Check className="h-3.5 w-3.5" strokeWidth={2} />
-              Saved
-            </span>
-          )}
-        </div>
-        <Textarea
-          id={`solution-week-${week.week_number}-day-7`}
-          placeholder={
-            isReadOnly
-              ? "No solution submitted for Day 7."
-              : "Describe your synthesis project implementation, architecture, and results..."
-          }
-          value={solution}
-          onChange={(e) => {
-            setSolution(e.target.value);
-            if (savedFlag) setSavedFlag(false);
-          }}
-          disabled={isReadOnly}
-          className="resize-y"
-        />
-        {!isReadOnly && (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSaveDay7}
-              isLoading={saving}
-              className="min-h-[44px]"
-            >
-              <Save className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
-              Save Day 7 Submission
-            </Button>
+      {/* 4. Solution */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor={`solution-week-${week.week_number}-day-7`}
+          className="text-[12px] font-semibold text-[var(--text-primary)] block"
+        >
+          Solution
+        </label>
+        {isReadOnly ? (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--text-primary)] whitespace-pre-wrap">
+            {solutionValue.trim() ? (
+              solutionValue
+            ) : (
+              <span className="text-[var(--text-muted)]">No solution submitted for Day 7.</span>
+            )}
           </div>
+        ) : (
+          <Textarea
+            id={`solution-week-${week.week_number}-day-7`}
+            placeholder="Describe your synthesis project implementation, architecture, and results..."
+            value={solutionValue}
+            onChange={(e) => day7 && onSolutionChange(day7.id, e.target.value)}
+            disabled={!day7}
+            className="resize-y"
+          />
         )}
       </div>
     </div>
   );
 }
 
-export default function SubmitPage() {
+function SubmitContent() {
+  const searchParams = useSearchParams();
+  const weekParam = Number(searchParams.get("week")) || 0;
+  const dayParam = Number(searchParams.get("day")) || 0;
+
   const {
     weeks,
     submission,
-    updateSubmission,
-    updateDayNotes,
-    updateProject,
+    saveAllSolutions,
     isReadOnly,
   } = useSkillTrack();
   const { success, error } = useToast();
 
-  // All weeks closed by default; single open accordion at a time
-  const [openWeekNum, setOpenWeekNum] = useState<number | null>(null);
+  // All weeks closed by default; open requested week when deep-linked
+  const [openWeekNum, setOpenWeekNum] = useState<number | null>(
+    weekParam >= 1 && weekParam <= 12 ? weekParam : null
+  );
+  const [highlightedTarget, setHighlightedTarget] = useState<{ week: number; day: number } | null>(
+    weekParam >= 1 && weekParam <= 12 && dayParam >= 1 && dayParam <= 7
+      ? { week: weekParam, day: dayParam }
+      : null
+  );
+
+  useEffect(() => {
+    if (weekParam >= 1 && weekParam <= 12) {
+      setOpenWeekNum(weekParam);
+      if (dayParam >= 1 && dayParam <= 7) {
+        setHighlightedTarget({ week: weekParam, day: dayParam });
+        const timer = setTimeout(() => {
+          const el = document.getElementById(`submit-week-${weekParam}-day-${dayParam}`);
+          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 150);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [weekParam, dayParam]);
+
+  // Draft state for all days and Day 7 URLs
+  const [draftSolutions, setDraftSolutions] = useState<Record<string, string>>({});
+  const [draftUrls, setDraftUrls] = useState<Record<number, string>>({});
+  const [urlErrors, setUrlErrors] = useState<Record<number, string>>({});
+  const [batchState, setBatchState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [batchErrorMsg, setBatchErrorMsg] = useState("");
+
+  // Sync drafts from weeks when weeks load or change externally
+  useEffect(() => {
+    const nextSolutions: Record<string, string> = {};
+    const nextUrls: Record<number, string> = {};
+    for (const w of weeks) {
+      for (const d of w.days || []) {
+        nextSolutions[d.id] = d.notes || "";
+      }
+      nextUrls[w.week_number] = w.projects?.[0]?.github_url || "";
+    }
+    setDraftSolutions(nextSolutions);
+    setDraftUrls(nextUrls);
+  }, [weeks]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    for (const w of weeks) {
+      for (const d of w.days || []) {
+        if ((draftSolutions[d.id] ?? (d.notes || "")) !== (d.notes || "")) {
+          return true;
+        }
+      }
+      const savedUrl = w.projects?.[0]?.github_url || "";
+      if ((draftUrls[w.week_number] ?? savedUrl) !== savedUrl) {
+        return true;
+      }
+    }
+    return false;
+  }, [weeks, draftSolutions, draftUrls]);
+
+  // Warn before leaving page with unsaved changes
+  useEffect(() => {
+    if (!hasUnsavedChanges || isReadOnly) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges, isReadOnly]);
 
   const allProjects: WeeklyProject[] = weeks.flatMap((w) => w.projects || []);
   const completedProjectsCount = allProjects.filter((p) => p.is_completed).length;
 
-  const handleToggleSubmissionStatus = async () => {
+  const handleSolutionChange = (dayId: string, value: string) => {
+    setDraftSolutions((prev) => ({ ...prev, [dayId]: value }));
+    if (batchState === "saved" || batchState === "error") {
+      setBatchState("idle");
+      setBatchErrorMsg("");
+    }
+  };
+
+  const handleUrlChange = (weekNumber: number, value: string) => {
+    setDraftUrls((prev) => ({ ...prev, [weekNumber]: value }));
+    if (urlErrors[weekNumber]) {
+      setUrlErrors((prev) => {
+        const next = { ...prev };
+        delete next[weekNumber];
+        return next;
+      });
+    }
+    if (batchState === "saved" || batchState === "error") {
+      setBatchState("idle");
+      setBatchErrorMsg("");
+    }
+  };
+
+  const handleSaveAllSolutions = async () => {
     if (isReadOnly) return;
-    const newStatus = submission?.status === "submitted" ? "draft" : "submitted";
-    const ok = await updateSubmission({
-      status: newStatus,
-      submitted_at: newStatus === "submitted" ? new Date().toISOString() : null,
-    });
-    if (ok) {
-      success(
-        newStatus === "submitted"
-          ? "Plan officially submitted to mentor!"
-          : "Status reverted to draft"
-      );
-    } else {
-      error("Failed to update submission status");
-    }
-  };
 
-  const handleSaveSolution = async (dayId: string, text: string) => {
-    const ok = await updateDayNotes(dayId, text);
-    if (ok) {
-      success("Solution saved");
-    } else {
-      error("Failed to save solution");
+    // Validate all Day 7 URLs
+    const nextUrlErrors: Record<number, string> = {};
+    for (const w of weeks) {
+      const rawUrl = (draftUrls[w.week_number] ?? "").trim();
+      if (rawUrl && !isValidHttpUrl(rawUrl)) {
+        nextUrlErrors[w.week_number] =
+          "Please enter a valid URL starting with http:// or https://";
+      }
     }
-    return ok;
-  };
 
-  const handleSaveProjectUrl = async (projectId: string, url: string) => {
-    const ok = await updateProject(projectId, { github_url: url });
-    if (!ok) {
-      error("Failed to save project URL");
+    if (Object.keys(nextUrlErrors).length > 0) {
+      setUrlErrors(nextUrlErrors);
+      const firstInvalidWeek = Number(Object.keys(nextUrlErrors)[0]);
+      setOpenWeekNum(firstInvalidWeek);
+      setBatchState("error");
+      setBatchErrorMsg(`Invalid URL in Week ${firstInvalidWeek}. Please fix it before saving.`);
+      error("Invalid URL", `Check Week ${firstInvalidWeek} Day 7 URL.`);
+      return;
     }
-    return ok;
+
+    const dayNotesUpdates: Array<{ dayId: string; notes: string }> = [];
+    const projectUrlUpdates: Array<{ projectId: string; github_url: string }> = [];
+
+    for (const w of weeks) {
+      for (const d of w.days || []) {
+        const currentVal = draftSolutions[d.id] ?? (d.notes || "");
+        if (currentVal !== (d.notes || "")) {
+          dayNotesUpdates.push({ dayId: d.id, notes: currentVal });
+        }
+      }
+      const primaryProj = w.projects?.[0];
+      if (primaryProj) {
+        const trimmedUrl = (draftUrls[w.week_number] ?? (primaryProj.github_url || "")).trim();
+        if (trimmedUrl !== (primaryProj.github_url || "")) {
+          projectUrlUpdates.push({ projectId: primaryProj.id, github_url: trimmedUrl });
+        }
+      }
+    }
+
+    setBatchState("saving");
+    setBatchErrorMsg("");
+    const ok = await saveAllSolutions(dayNotesUpdates, projectUrlUpdates);
+    if (ok) {
+      setBatchState("saved");
+      success("All solutions saved");
+    } else {
+      setBatchState("error");
+      setBatchErrorMsg("Failed to save solutions. Please try again.");
+      error("Failed to save solutions");
+    }
   };
 
   const toggleWeekAccordion = (weekNumber: number) => {
@@ -452,7 +509,7 @@ export default function SubmitPage() {
       <Header title="Submission & Deliverables" isReadOnly={isReadOnly} />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
-        {/* Page Heading + Status Banner */}
+        {/* Page Heading + Single Save Solutions Button */}
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-[65ch]">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -468,6 +525,17 @@ export default function SubmitPage() {
                   Submitted {formatDate(submission.submitted_at)} at {formatTime(submission.submitted_at)}
                 </span>
               )}
+              {!isReadOnly && hasUnsavedChanges && batchState !== "saving" && (
+                <span className="text-[12px] font-medium text-[var(--status-warning)]">
+                  Unsaved changes
+                </span>
+              )}
+              {!isReadOnly && batchState === "saved" && !hasUnsavedChanges && (
+                <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--status-success)]">
+                  <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                  Saved
+                </span>
+              )}
             </div>
             <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
               Portfolio &amp; Deliverables
@@ -475,24 +543,24 @@ export default function SubmitPage() {
             <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)]">
               Submit daily problem solutions and Day 7 synthesis project links across Weeks 1 to 12.
             </p>
+            {batchState === "error" && batchErrorMsg && (
+              <p className="text-[13px] font-medium text-[var(--status-danger)] flex items-center gap-1.5 pt-1">
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
+                {batchErrorMsg}
+              </p>
+            )}
           </div>
 
           {!isReadOnly && (
             <div className="shrink-0">
               <Button
-                variant={submission?.status === "submitted" ? "outline" : "default"}
-                onClick={handleToggleSubmissionStatus}
+                variant="default"
+                onClick={handleSaveAllSolutions}
+                isLoading={batchState === "saving"}
                 className="min-h-[44px]"
               >
-                {submission?.status === "submitted" ? (
-                  <>
-                    <Undo2 className="h-4 w-4 mr-2" strokeWidth={1.75} /> Revert to Draft
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 mr-2" strokeWidth={1.75} /> Submit to Mentor
-                  </>
-                )}
+                <Save className="h-4 w-4 mr-2" strokeWidth={1.75} />
+                {batchState === "saving" ? "Saving..." : "Save Solutions"}
               </Button>
             </div>
           )}
@@ -536,6 +604,8 @@ export default function SubmitPage() {
                   (d) => d.day_number >= 1 && d.day_number <= 6
                 );
                 const day7 = (week.days || []).find((d) => d.day_number === 7);
+                const completedDaysInWeek = (week.days || []).filter((d) => d.is_completed).length;
+                const totalDaysInWeek = (week.days || []).length || 7;
                 const panelId = `submit-week-panel-${week.week_number}`;
 
                 return (
@@ -565,8 +635,7 @@ export default function SubmitPage() {
                       </div>
 
                       <span className="text-[12px] font-mono tabular-nums font-semibold text-[var(--text-secondary)] shrink-0">
-                        {(week.projects || []).filter((p) => p.is_completed).length} /{" "}
-                        {(week.projects || []).length} Tasks
+                        {completedDaysInWeek}/{totalDaysInWeek} Days
                       </span>
                     </button>
 
@@ -578,18 +647,36 @@ export default function SubmitPage() {
                         {dailyDays.map((day) => (
                           <Day1To6SubmitCard
                             key={day.id}
+                            weekNumber={week.week_number}
                             day={day}
+                            solutionValue={draftSolutions[day.id] ?? (day.notes || "")}
                             isReadOnly={isReadOnly}
-                            onSaveSolution={handleSaveSolution}
+                            isHighlighted={
+                              highlightedTarget?.week === week.week_number &&
+                              highlightedTarget?.day === day.day_number
+                            }
+                            onSolutionChange={handleSolutionChange}
                           />
                         ))}
 
                         <Day7SubmitCard
                           week={week}
                           day7={day7}
+                          urlValue={
+                            draftUrls[week.week_number] ??
+                            (week.projects?.[0]?.github_url || "")
+                          }
+                          urlError={urlErrors[week.week_number] || ""}
+                          solutionValue={
+                            day7 ? draftSolutions[day7.id] ?? (day7.notes || "") : ""
+                          }
                           isReadOnly={isReadOnly}
-                          onSaveSolution={handleSaveSolution}
-                          onSaveProjectUrl={handleSaveProjectUrl}
+                          isHighlighted={
+                            highlightedTarget?.week === week.week_number &&
+                            highlightedTarget?.day === 7
+                          }
+                          onUrlChange={handleUrlChange}
+                          onSolutionChange={handleSolutionChange}
                         />
                       </div>
                     )}
@@ -601,5 +688,19 @@ export default function SubmitPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+export default function SubmitPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-[15px] text-[var(--text-secondary)]">
+          Loading submissions...
+        </div>
+      }
+    >
+      <SubmitContent />
+    </Suspense>
   );
 }

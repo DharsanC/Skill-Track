@@ -1,24 +1,92 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { TrendingUp, ArrowRight, Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  TrendingUp,
+  ArrowRight,
+  Lock,
+  Mail,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  ArrowLeft,
+  Wrench,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
-export default function LoginPage() {
+type LoginMode = "learner" | "professor";
+
+const DEV_MODE_MESSAGE =
+  "The application is currently in development mode. Professor access is temporarily unavailable while updates are in progress. Please check back soon.";
+
+function LoginContent() {
+  const searchParams = useSearchParams();
+  const isDevModeRedirect = searchParams.get("dev_mode") === "1";
+
+  const [mode, setMode] = useState<LoginMode>(isDevModeRedirect ? "professor" : "learner");
+  const [devMode, setDevMode] = useState<boolean>(isDevModeRedirect);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [profPassword, setProfPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showProfPassword, setShowProfPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+
+  const hasSwitchedRef = useRef(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const profPasswordInputRef = useRef<HTMLInputElement>(null);
+
   const router = useRouter();
   const supabase = createClient();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const checkDevMode = useCallback(async () => {
+    try {
+      const res = await fetch("/api/dev-mode", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setDevMode(Boolean(data?.developmentMode));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    checkDevMode();
+  }, [checkDevMode]);
+
+  useEffect(() => {
+    if (!hasSwitchedRef.current) return;
+    if (mode === "professor") {
+      profPasswordInputRef.current?.focus();
+    } else {
+      emailInputRef.current?.focus();
+    }
+  }, [mode, devMode]);
+
+  const switchMode = async (nextMode: LoginMode) => {
+    hasSwitchedRef.current = true;
+    setErrorMsg("");
+    if (nextMode === "professor") {
+      await checkDevMode();
+    }
+    setMode(nextMode);
+    setAnnouncement(
+      nextMode === "professor"
+        ? "Switched to Professor sign in, read-only view."
+        : "Switched to Learner sign in."
+    );
+  };
+
+  const handleLearnerLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
 
@@ -67,8 +135,54 @@ export default function LoginPage() {
     }
   };
 
+  const handleProfessorLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    if (devMode) {
+      setErrorMsg(DEV_MODE_MESSAGE);
+      return;
+    }
+
+    if (!profPassword) {
+      setErrorMsg("Password is required.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/professor/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: profPassword }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (data?.developmentMode) {
+        setDevMode(true);
+        return;
+      }
+      if (!res.ok) {
+        setErrorMsg(data?.error || "Incorrect password");
+        return;
+      }
+
+      router.refresh();
+      router.push("/dashboard");
+    } catch {
+      setErrorMsg("Unable to sign in right now. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] bg-blueprint-grid text-[var(--text-primary)]">
+      {/* Screen reader announcement on view switch */}
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
+
       {/* Top Bar */}
       <header className="w-full px-4 sm:px-8 pt-6 flex items-center justify-between">
         <Link
@@ -96,10 +210,12 @@ export default function LoginPage() {
         <div className="w-full max-w-[420px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-md">
           <div className="mb-6">
             <h1 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--text-primary)]">
-              Welcome back
+              {mode === "professor" ? "Professor sign in" : "Welcome back"}
             </h1>
             <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)] mt-1.5">
-              Sign in to continue your 12-week AI Engineer roadmap.
+              {mode === "professor"
+                ? "Enter the professor password to open a read-only view of the learner's roadmap."
+                : "Sign in to continue your 12-week AI Engineer roadmap."}
             </p>
           </div>
 
@@ -113,75 +229,180 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
-              >
-                Email address
-              </label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
-                  strokeWidth={1.75}
-                />
-                <Input
-                  id="login-email"
-                  type="email"
-                  required
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
-                  strokeWidth={1.75}
-                />
-                <Input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 pr-11"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+          {mode === "learner" ? (
+            <form onSubmit={handleLearnerLogin} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.75} />
-                  )}
-                </button>
+                  Email address
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                    strokeWidth={1.75}
+                  />
+                  <Input
+                    ref={emailInputRef}
+                    id="login-email"
+                    type="email"
+                    required
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="pt-2">
-              <Button type="submit" size="lg" className="w-full" isLoading={loading}>
-                Sign in <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                    strokeWidth={1.75}
+                  />
+                  <Input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pl-10 pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-2 space-y-2.5">
+                <Button type="submit" size="lg" className="w-full" isLoading={loading}>
+                  Sign in <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => switchMode("professor")}
+                >
+                  <GraduationCap className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                  Professor Login
+                </Button>
+              </div>
+            </form>
+          ) : devMode ? (
+            <div className="space-y-4">
+              <div
+                role="status"
+                className="p-4 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-soft)] text-[var(--text-primary)] text-[13px] leading-[1.55] flex items-start gap-2.5"
+              >
+                <Wrench className="h-4 w-4 shrink-0 mt-0.5 text-[var(--status-warning)]" strokeWidth={2} />
+                <span>{DEV_MODE_MESSAGE}</span>
+              </div>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="w-full"
+                onClick={() => switchMode("learner")}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                Back to Learner Login
               </Button>
             </div>
-          </form>
+          ) : (
+            <form onSubmit={handleProfessorLogin} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="professor-password"
+                  className="block text-[13px] font-semibold leading-[1.4] text-[var(--text-primary)] mb-1.5"
+                >
+                  Professor password
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]"
+                    strokeWidth={1.75}
+                  />
+                  <Input
+                    ref={profPasswordInputRef}
+                    id="professor-password"
+                    type={showProfPassword ? "text" : "password"}
+                    required
+                    placeholder="Enter professor password"
+                    value={profPassword}
+                    onChange={(e) => setProfPassword(e.target.value)}
+                    className="pl-10 pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowProfPassword((prev) => !prev)}
+                    aria-label={showProfPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                  >
+                    {showProfPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.75} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-2 space-y-2.5">
+                <Button type="submit" size="lg" className="w-full" isLoading={loading}>
+                  Sign in <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => switchMode("learner")}
+                >
+                  <ArrowLeft className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                  Back to Learner Login
+                </Button>
+              </div>
+            </form>
+          )}
         </div>
       </main>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
+          Loading...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

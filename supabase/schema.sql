@@ -74,6 +74,10 @@ CREATE TABLE IF NOT EXISTS profiles (
   goal text NOT NULL DEFAULT 'AI Engineer',
   start_date date NOT NULL DEFAULT CURRENT_DATE,
   mentor_name text DEFAULT '',
+  development_mode boolean NOT NULL DEFAULT false,
+  active_week integer NOT NULL DEFAULT 1,
+  active_day integer NOT NULL DEFAULT 1,
+  last_updated_at timestamptz NOT NULL DEFAULT now(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );

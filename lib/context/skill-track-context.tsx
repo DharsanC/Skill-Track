@@ -24,11 +24,19 @@ interface SkillTrackContextType {
   loading: boolean;
   saveStatus: "idle" | "saving" | "saved" | "error";
   lastUpdated: string;
+  activeWeek: number;
+  activeDay: number;
   isReadOnly: boolean;
+  isProfessor: boolean;
   refreshData: () => Promise<void>;
+  setChecklistDay: (week: number, day: number) => Promise<{ ok: boolean; error?: string }>;
   toggleProblemSolved: (problemId: string, isSolved: boolean, solutionNotes?: string) => Promise<boolean>;
   toggleDayCompleted: (dayId: string, isCompleted: boolean) => Promise<boolean>;
   updateDayNotes: (dayId: string, notes: string) => Promise<boolean>;
+  saveAllSolutions: (
+    dayNotesUpdates: Array<{ dayId: string; notes: string }>,
+    projectUrlUpdates: Array<{ projectId: string; github_url: string }>
+  ) => Promise<boolean>;
   updateDayConcepts: (dayId: string, concepts: string) => Promise<boolean>;
   addProblem: (
     dayId: string,
@@ -84,8 +92,28 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   const [loading, setLoading] = useState<boolean>(!initialData);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toISOString());
+  const [activeWeek, setActiveWeek] = useState<number>(1);
+  const [activeDay, setActiveDay] = useState<number>(1);
+  const [isProfessor, setIsProfessor] = useState<boolean>(false);
+
+  const effectiveReadOnly = isReadOnly || isProfessor;
 
   const supabase = createClient();
+
+  const bumpLastUpdated = useCallback(async (fallbackTs: string) => {
+    setLastUpdated(fallbackTs);
+    try {
+      const res = await fetch("/api/last-updated", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.lastUpdatedAt) {
+          setLastUpdated(data.lastUpdatedAt);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     if (isReadOnly && initialData) {
@@ -98,6 +126,39 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
+        try {
+          const profRes = await fetch("/api/professor/data", { cache: "no-store" });
+          if (profRes.status === 403) {
+            const errData = await profRes.json().catch(() => ({}));
+            if (errData?.developmentMode && typeof window !== "undefined") {
+              window.location.href = "/login?dev_mode=1";
+              return;
+            }
+          }
+          if (profRes.ok) {
+            const profData = await profRes.json();
+            if (profData?.isProfessor) {
+              setIsProfessor(true);
+              setProfile(profData.profile || null);
+              setWeeks(profData.weeks || []);
+              setSkills([]);
+              setSubmission(profData.submission || null);
+              setShareLink(null);
+              setActivities(profData.activities || []);
+              setActiveWeek(Number(profData.activeWeek) || 1);
+              setActiveDay(Number(profData.activeDay) || 1);
+              setLastUpdated(
+                profData.lastUpdatedAt || profData.profile?.updated_at || new Date().toISOString()
+              );
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Not a professor session
+        }
+
+        setIsProfessor(false);
         setProfile(null);
         setWeeks([]);
         setSkills([]);
@@ -106,6 +167,21 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         setActivities([]);
         setLoading(false);
         return;
+      }
+
+      setIsProfessor(false);
+
+      // Load learner's checklist pointer & server lastUpdatedAt
+      try {
+        const clRes = await fetch("/api/checklist", { cache: "no-store" });
+        if (clRes.ok) {
+          const clData = await clRes.json();
+          if (clData?.activeWeek) setActiveWeek(Number(clData.activeWeek));
+          if (clData?.activeDay) setActiveDay(Number(clData.activeDay));
+          if (clData?.lastUpdatedAt) setLastUpdated(clData.lastUpdatedAt);
+        }
+      } catch {
+        // ignore
       }
 
       const { data: profileData } = await supabase
@@ -212,8 +288,77 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     loadData();
   }, [loadData]);
 
+  // Light polling (30s) and window focus refresh for Professor view so it stays synced with Learner & Dev Mode
+  useEffect(() => {
+    if (!isProfessor) return;
+
+    const refreshProfessor = async () => {
+      try {
+        const res = await fetch("/api/professor/data", { cache: "no-store" });
+        if (res.status === 403) {
+          const errData = await res.json().catch(() => ({}));
+          if (errData?.developmentMode && typeof window !== "undefined") {
+            window.location.href = "/login?dev_mode=1";
+          }
+          return;
+        }
+        if (res.ok) {
+          const profData = await res.json();
+          if (profData?.isProfessor) {
+            setProfile(profData.profile || null);
+            setWeeks(profData.weeks || []);
+            setSubmission(profData.submission || null);
+            setActivities(profData.activities || []);
+            setActiveWeek(Number(profData.activeWeek) || 1);
+            setActiveDay(Number(profData.activeDay) || 1);
+            if (profData.lastUpdatedAt) setLastUpdated(profData.lastUpdatedAt);
+          }
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+
+    const interval = setInterval(refreshProfessor, 30000);
+    const onFocus = () => refreshProfessor();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [isProfessor]);
+
+  const setChecklistDay = async (
+    week: number,
+    day: number
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (effectiveReadOnly) return { ok: false, error: "Read-only session" };
+    setSaveStatus("saving");
+    try {
+      const res = await fetch("/api/checklist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ week, day }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSaveStatus("error");
+        return { ok: false, error: data?.error || "Unable to set Today's Checklist." };
+      }
+      setActiveWeek(Number(data.activeWeek) || week);
+      setActiveDay(Number(data.activeDay) || day);
+      if (data.lastUpdatedAt) setLastUpdated(data.lastUpdatedAt);
+      setSaveStatus("saved");
+      return { ok: true };
+    } catch {
+      setSaveStatus("error");
+      return { ok: false, error: "Failed to save checklist selection." };
+    }
+  };
+
   const toggleProblemSolved = async (problemId: string, isSolved: boolean, solutionNotes?: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -252,7 +397,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -264,7 +409,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const toggleDayCompleted = async (dayId: string, isCompleted: boolean) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -298,7 +443,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -310,7 +455,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const updateDayNotes = async (dayId: string, notes: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const timestamp = new Date().toISOString();
 
@@ -332,7 +477,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -342,8 +487,64 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   };
 
+  const saveAllSolutions = async (
+    dayNotesUpdates: Array<{ dayId: string; notes: string }>,
+    projectUrlUpdates: Array<{ projectId: string; github_url: string }>
+  ) => {
+    if (effectiveReadOnly) return false;
+    setSaveStatus("saving");
+    const previousWeeks = [...weeks];
+    const timestamp = new Date().toISOString();
+
+    const notesMap = new Map(dayNotesUpdates.map((u) => [u.dayId, u.notes]));
+    const urlMap = new Map(projectUrlUpdates.map((u) => [u.projectId, u.github_url]));
+
+    setWeeks((prev) =>
+      prev.map((w) => ({
+        ...w,
+        days: (w.days || []).map((d) =>
+          notesMap.has(d.id)
+            ? { ...d, notes: notesMap.get(d.id)!, updated_at: timestamp }
+            : d
+        ),
+        projects: (w.projects || []).map((pr) =>
+          urlMap.has(pr.id)
+            ? { ...pr, github_url: urlMap.get(pr.id)!, updated_at: timestamp }
+            : pr
+        ),
+      }))
+    );
+
+    try {
+      if (profile?.id && !profile.id.startsWith("learner-")) {
+        for (const item of dayNotesUpdates) {
+          const { error } = await supabase
+            .from("plan_days")
+            .update({ notes: item.notes, updated_at: timestamp })
+            .eq("id", item.dayId);
+          if (error) throw error;
+        }
+        for (const item of projectUrlUpdates) {
+          const { error } = await supabase
+            .from("weekly_projects")
+            .update({ github_url: item.github_url, updated_at: timestamp })
+            .eq("id", item.projectId);
+          if (error) throw error;
+        }
+      }
+      void bumpLastUpdated(timestamp);
+      setSaveStatus("saved");
+      return true;
+    } catch (err) {
+      console.error("Failed to save solutions:", err);
+      setWeeks(previousWeeks);
+      setSaveStatus("error");
+      return false;
+    }
+  };
+
   const updateDayConcepts = async (dayId: string, concepts: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -366,7 +567,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -383,7 +584,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     dayNumber: number,
     problem: { title: string; scenario: string; complete_when: string }
   ) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -439,7 +640,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         });
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -454,7 +655,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     problemId: string,
     updates: Partial<Pick<Problem, "title" | "scenario" | "complete_when" | "solution_notes">>
   ) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -479,7 +680,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           .eq("id", problemId);
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -491,7 +692,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const deleteProblem = async (problemId: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -511,7 +712,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         const { error } = await supabase.from("problems").delete().eq("id", problemId);
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -527,7 +728,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     weekNumber: number,
     project: { title: string; description: string }
   ) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -579,7 +780,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         });
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -591,7 +792,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const updateProject = async (projectId: string, updates: Partial<WeeklyProject>) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -614,7 +815,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -626,7 +827,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const deleteProject = async (projectId: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previousWeeks = [...weeks];
     const timestamp = new Date().toISOString();
@@ -643,7 +844,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         const { error } = await supabase.from("weekly_projects").delete().eq("id", projectId);
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -655,7 +856,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const resetDayToDefault = async (weekNumber: number, dayNumber: number) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     const seedWeek = (seedData as any).weeks?.find((w: any) => w.week_number === weekNumber);
     const seedDay = seedWeek?.days?.find((d: any) => d.day_number === dayNumber);
     const targetWeek = weeks.find((w) => w.week_number === weekNumber);
@@ -785,7 +986,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           }
         }
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -797,7 +998,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const addSkill = async (newSkill: Omit<Skill, "id" | "user_id" | "created_at" | "updated_at">) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const timestamp = new Date().toISOString();
     const tempId = `skill-${Date.now()}`;
@@ -831,7 +1032,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           setSkills((prev) => prev.map((s) => (s.id === tempId ? data : s)));
         }
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -843,7 +1044,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const updateSkill = async (id: string, updates: Partial<Skill>) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previous = [...skills];
     const timestamp = new Date().toISOString();
@@ -861,7 +1062,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -873,7 +1074,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const deleteSkill = async (id: string) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previous = [...skills];
     setSkills((prev) => prev.filter((s) => s.id !== id));
@@ -883,7 +1084,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         const { error } = await supabase.from("skills").delete().eq("id", id);
         if (error) throw error;
       }
-      setLastUpdated(new Date().toISOString());
+      void bumpLastUpdated(new Date().toISOString());
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -895,7 +1096,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const updateSubmission = async (updates: Partial<Submission>) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previous = submission;
     const timestamp = new Date().toISOString();
@@ -915,7 +1116,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -927,7 +1128,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     setSaveStatus("saving");
     const previous = profile;
     const timestamp = new Date().toISOString();
@@ -944,7 +1145,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
 
         if (error) throw error;
       }
-      setLastUpdated(timestamp);
+      void bumpLastUpdated(timestamp);
       setSaveStatus("saved");
       return true;
     } catch (err) {
@@ -956,7 +1157,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const regenerateShareLink = async (): Promise<string | null> => {
-    if (isReadOnly) return null;
+    if (effectiveReadOnly) return null;
     const newToken = Array.from(crypto.getRandomValues(new Uint8Array(16)))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -999,7 +1200,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   };
 
   const revokeShareLink = async (): Promise<boolean> => {
-    if (isReadOnly) return false;
+    if (effectiveReadOnly) return false;
     try {
       if (profile?.id && !profile.id.startsWith("learner-")) {
         await supabase
@@ -1029,11 +1230,16 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         loading,
         saveStatus,
         lastUpdated,
-        isReadOnly,
+        activeWeek,
+        activeDay,
+        isReadOnly: effectiveReadOnly,
+        isProfessor,
         refreshData: loadData,
+        setChecklistDay,
         toggleProblemSolved,
         toggleDayCompleted,
         updateDayNotes,
+        saveAllSolutions,
         updateDayConcepts,
         addProblem,
         updateProblem,

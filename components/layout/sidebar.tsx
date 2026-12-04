@@ -10,6 +10,7 @@ import {
   Sparkles,
   Send,
   User,
+  Settings,
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ interface NavItem {
 
 export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boolean; shareToken?: string }) {
   const pathname = usePathname();
-  const { weeks, skills, submission } = useSkillTrack();
+  const { weeks, skills, submission, isProfessor } = useSkillTrack();
 
   const basePath = isReadOnly && shareToken ? `/share/${shareToken}` : "";
 
@@ -67,7 +68,20 @@ export function Sidebar({ isReadOnly = false, shareToken }: { isReadOnly?: boole
       href: isReadOnly ? `${basePath}/profile` : "/profile",
       icon: User,
     },
-  ];
+    {
+      title: "Settings",
+      href: "/settings",
+      icon: Settings,
+    },
+  ].filter((item) => {
+    if (isProfessor && (item.title === "Skills" || item.title === "Profile" || item.title === "Settings")) {
+      return false;
+    }
+    if (isReadOnly && item.title === "Settings") {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <aside

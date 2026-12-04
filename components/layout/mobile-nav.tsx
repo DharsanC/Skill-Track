@@ -10,11 +10,14 @@ import {
   Sparkles,
   Send,
   User,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSkillTrack } from "@/lib/context/skill-track-context";
 
 export function MobileNav({ isReadOnly = false, shareToken }: { isReadOnly?: boolean; shareToken?: string }) {
   const pathname = usePathname();
+  const { isProfessor } = useSkillTrack();
   const basePath = isReadOnly && shareToken ? `/share/${shareToken}` : "";
 
   const navItems = [
@@ -24,7 +27,16 @@ export function MobileNav({ isReadOnly = false, shareToken }: { isReadOnly?: boo
     { title: "Skills", href: isReadOnly ? `${basePath}/skills` : "/skills", icon: Sparkles },
     { title: "Submit", href: isReadOnly ? `${basePath}/submit` : "/submit", icon: Send },
     { title: "Profile", href: isReadOnly ? `${basePath}/profile` : "/profile", icon: User },
-  ];
+    { title: "Settings", href: "/settings", icon: Settings },
+  ].filter((item) => {
+    if (isProfessor && (item.title === "Skills" || item.title === "Profile" || item.title === "Settings")) {
+      return false;
+    }
+    if (isReadOnly && item.title === "Settings") {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <nav

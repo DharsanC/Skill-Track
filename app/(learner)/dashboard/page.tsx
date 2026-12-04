@@ -1,12 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { CadenceMatrix } from "@/components/dashboard/cadence-matrix";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
-import { computeCurrentWeekAndDay, computeDayDate, formatDate, formatTime } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
 import {
   CalendarDays,
   CheckCircle2,
@@ -18,20 +17,55 @@ import {
   Send,
   Zap,
   TrendingUp,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
+function formatPossessive(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return "Learner’s";
+  return trimmed.toLowerCase().endsWith("s") ? `${trimmed}’` : `${trimmed}’s`;
+}
+
+function formatLastUpdatedLocal(timestamp: string | null | undefined): string {
+  if (!timestamp) return "—";
+  try {
+    const date = new Date(timestamp);
+    return new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return timestamp;
+  }
+}
+
 export default function DashboardPage() {
-  const { profile, weeks, skills, submission, activities, loading } = useSkillTrack();
+  const {
+    profile,
+    weeks,
+    submission,
+    loading,
+    lastUpdated,
+    activeWeek,
+    activeDay,
+    setChecklistDay,
+    isReadOnly,
+    isProfessor,
+  } = useSkillTrack();
+  const { success, error } = useToast();
+
+  const [isSettingChecklist, setIsSettingChecklist] = useState(false);
+  const [selectedWeek, setSelectedWeek] = useState<number>(activeWeek);
+  const [selectedDay, setSelectedDay] = useState<number>(activeDay);
+  const [checklistError, setChecklistError] = useState("");
+  const [savingChecklist, setSavingChecklist] = useState(false);
 
   const hasPlan = weeks.length > 0;
-  const startDate = profile?.start_date || "";
-  const { week: currentWeek, day: currentDay, dayTotal } = startDate
-    ? computeCurrentWeekAndDay(startDate)
-    : { week: 1, day: 1, dayTotal: 1 };
-
   const totalDays = 84;
   const completedDays = weeks.reduce(
     (acc, w) => acc + (w.days || []).filter((d) => d.is_completed).length,
@@ -56,48 +90,81 @@ export default function DashboardPage() {
     0
   );
 
-  const totalSkills = skills.length;
-  const proficientSkills = skills.filter(
-    (s) => s.level === "Proficient" || s.level === "Advanced" || s.level === "Mastered"
-  ).length;
+  const activeWeekData = weeks.find((w) => w.week_number === activeWeek) || weeks[0];
+  const todayDayData = activeWeekData?.days?.find((d) => d.day_number === activeDay);
 
-  const currentWeekData = weeks.find((w) => w.week_number === currentWeek) || weeks[0];
-  const todayDayData = currentWeekData?.days?.find((d) => d.day_number === currentDay);
-  const todayDateStr = startDate ? computeDayDate(startDate, currentWeek, currentDay) : "";
+  const learnerName =
+    profile?.name?.trim() || profile?.email?.split("@")[0] || "Learner";
+
+  const greetingText = isProfessor
+    ? `${formatPossessive(learnerName)} Learning Plan`
+    : `Welcome Back, ${learnerName}`;
+
+  // Find most recent previously completed day
+  const completedDaysList = weeks.flatMap((w) =>
+    (w.days || [])
+      .filter((d) => d.is_completed)
+      .map((d) => ({ ...d, week_number: w.week_number }))
+  );
+  completedDaysList.sort((a, b) => {
+    const timeA = a.completed_at ? new Date(a.completed_at).getTime() : 0;
+    const timeB = b.completed_at ? new Date(b.completed_at).getTime() : 0;
+    if (timeA !== timeB) return timeB - timeA;
+    return b.week_number * 10 + b.day_number - (a.week_number * 10 + a.day_number);
+  });
+  const lastCompletedDay = completedDaysList[0] || null;
+  const lastCompletedSolvedCount = lastCompletedDay
+    ? (lastCompletedDay.problems || []).filter((p) => p.is_solved).length
+    : 0;
+
+  const openChecklistSelector = () => {
+    const nextDay = activeDay < 7 ? activeDay + 1 : 1;
+    const nextWeek = activeDay < 7 ? activeWeek : Math.min(12, activeWeek + 1);
+    setSelectedWeek(nextWeek);
+    setSelectedDay(nextDay);
+    setChecklistError("");
+    setIsSettingChecklist(true);
+  };
+
+  const handleConfirmChecklist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChecklistError("");
+    setSavingChecklist(true);
+    const res = await setChecklistDay(selectedWeek, selectedDay);
+    setSavingChecklist(false);
+    if (res.ok) {
+      setIsSettingChecklist(false);
+      success("Today's Checklist updated", `Week ${selectedWeek} · Day ${selectedDay}`);
+    } else {
+      const msg = res.error || "Unable to set Today's Checklist.";
+      setChecklistError(msg);
+      error("Cannot set checklist", msg);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Header title="Dashboard" />
+      <Header title="Dashboard" isReadOnly={isReadOnly} />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Top Workspace Header */}
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
             <div className="space-y-2 max-w-[68ch]">
               <div className="flex flex-wrap items-center gap-2.5">
                 <Badge variant="indigo" className="font-mono tabular-nums">
-                  {hasPlan ? `Week ${currentWeek} · Day ${currentDay}` : "No Plan Loaded"}
+                  {hasPlan ? `Week ${activeWeek} · Day ${activeDay}` : "No Plan Loaded"}
                 </Badge>
-                {todayDateStr && (
-                  <span className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
-                    Target: {formatDate(todayDateStr)}
-                  </span>
-                )}
-                {hasPlan && (
-                  <span className="text-[12px] font-mono tabular-nums text-[var(--text-muted)]">
-                    · Pace Day {dayTotal}/84
-                  </span>
-                )}
               </div>
               <h1 className="text-[26px] sm:text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
-                {profile?.name ? `Keep pushing, ${profile.name}` : "AI Engineer Roadmap"}
+                {greetingText}
               </h1>
               <p className="text-[14px] sm:text-[15px] leading-[1.55] text-[var(--text-secondary)]">
                 {hasPlan ? (
                   <>
                     Current Focus:{" "}
                     <strong className="font-semibold text-[var(--text-primary)]">
-                      {currentWeekData?.title}
+                      {activeWeekData?.title}
                     </strong>
                     .{" "}
                     {todayDayData?.concepts ||
@@ -111,25 +178,25 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link href="/calendar">
-                <Button>
-                  Jump to Today <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
-                </Button>
-              </Link>
-              <Link href="/progress">
-                <Button variant="outline">View Analytics</Button>
-              </Link>
+            <div className="flex flex-col items-start md:items-end gap-3 shrink-0">
+              {hasPlan && (
+                <span className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
+                  Last updated: {formatLastUpdatedLocal(lastUpdated)}
+                </span>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link href="/calendar">
+                  <Button>
+                    Jump to Today <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
+                  </Button>
+                </Link>
+                <Link href="/progress">
+                  <Button variant="outline">View Analytics</Button>
+                </Link>
+              </div>
             </div>
           </div>
         </section>
-
-        {/* Signature Move: 84-Day Cadence Matrix */}
-        <CadenceMatrix
-          weeks={weeks}
-          currentWeek={currentWeek}
-          currentDay={currentDay}
-        />
 
         {/* Core Metrics Strip */}
         <section aria-label="Key Metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -155,11 +222,11 @@ export default function DashboardPage() {
             icon={FolderGit2}
           />
           <StatCard
-            title="Skills Mastered"
-            value={`${proficientSkills}/${totalSkills}`}
-            subtitle="Proficient, Advanced, or Mastered"
+            title="Days Completed"
+            value={`${completedDays} / ${totalDays} days`}
+            subtitle={`${Math.max(0, totalDays - completedDays)} remaining`}
+            progressValue={percentComplete}
             icon={CalendarDays}
-            badge={totalSkills > 0 ? `${Math.round((proficientSkills / totalSkills) * 100)}%` : undefined}
           />
         </section>
 
@@ -197,7 +264,7 @@ export default function DashboardPage() {
                 {weeks.map((week) => {
                   const daysDone = (week.days || []).filter((d) => d.is_completed).length;
                   const weekPct = Math.round((daysDone / 7) * 100);
-                  const isCurrent = week.week_number === currentWeek;
+                  const isCurrent = week.week_number === activeWeek;
 
                   return (
                     <Link
@@ -254,21 +321,21 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Right 4 Cols: Today's Checklist + Submission + Activity */}
+          {/* Right 4 Cols: Today's Checklist + Submission + Recent Activity */}
           <div className="lg:col-span-4 space-y-6">
             {/* Today's Checklist */}
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--accent-primary-soft)]/50 flex items-center justify-between">
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--accent-primary-soft)]/50 flex items-center justify-between gap-2">
                 <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
                   <Zap className="h-4 w-4 text-[var(--accent-primary)]" strokeWidth={2} />
                   Today&apos;s Checklist
                 </h3>
                 <span className="text-[12px] font-mono tabular-nums font-semibold text-[var(--accent-primary)]">
-                  {hasPlan ? `Day ${currentDay}/7` : "—"}
+                  {hasPlan ? `W${activeWeek} · Day ${activeDay}/7` : "—"}
                 </span>
               </div>
 
-              <div className="p-5">
+              <div className="p-5 space-y-4">
                 {!todayDayData ? (
                   <div className="py-2 space-y-1.5">
                     <p className="text-[14px] font-semibold text-[var(--text-primary)]">
@@ -290,46 +357,178 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                      {(todayDayData.problems || []).map((prob) => (
-                        <div
-                          key={prob.id}
-                          className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {prob.is_solved ? (
-                              <CheckCircle2
-                                className="h-4 w-4 shrink-0 text-[var(--status-success)]"
-                                strokeWidth={2}
-                              />
-                            ) : (
-                              <Circle
-                                className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
-                                strokeWidth={1.75}
-                              />
-                            )}
-                            <span
-                              className={`truncate ${
-                                prob.is_solved
-                                  ? "line-through text-[var(--text-muted)]"
-                                  : "font-medium text-[var(--text-primary)]"
-                              }`}
+                      {activeDay === 7
+                        ? (activeWeekData?.projects || []).map((proj) => (
+                            <div
+                              key={proj.id}
+                              className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
                             >
-                              {prob.title}
-                            </span>
-                          </div>
-                          <Badge variant={prob.is_solved ? "success" : "secondary"} className="shrink-0">
-                            {prob.is_solved ? "Solved" : "Pending"}
-                          </Badge>
-                        </div>
-                      ))}
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {proj.is_completed ? (
+                                  <CheckCircle2
+                                    className="h-4 w-4 shrink-0 text-[var(--status-success)]"
+                                    strokeWidth={2}
+                                  />
+                                ) : (
+                                  <Circle
+                                    className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                                    strokeWidth={1.75}
+                                  />
+                                )}
+                                <span
+                                  className={`truncate ${
+                                    proj.is_completed
+                                      ? "line-through text-[var(--text-muted)]"
+                                      : "font-medium text-[var(--text-primary)]"
+                                  }`}
+                                >
+                                  {proj.title}
+                                </span>
+                              </div>
+                              <Badge
+                                variant={proj.is_completed ? "success" : "secondary"}
+                                className="shrink-0"
+                              >
+                                {proj.is_completed ? "Done" : "Pending"}
+                              </Badge>
+                            </div>
+                          ))
+                        : (todayDayData.problems || []).map((prob) => (
+                            <div
+                              key={prob.id}
+                              className="py-2.5 flex items-center justify-between gap-2 text-[13px]"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {prob.is_solved ? (
+                                  <CheckCircle2
+                                    className="h-4 w-4 shrink-0 text-[var(--status-success)]"
+                                    strokeWidth={2}
+                                  />
+                                ) : (
+                                  <Circle
+                                    className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                                    strokeWidth={1.75}
+                                  />
+                                )}
+                                <span
+                                  className={`truncate ${
+                                    prob.is_solved
+                                      ? "line-through text-[var(--text-muted)]"
+                                      : "font-medium text-[var(--text-primary)]"
+                                  }`}
+                                >
+                                  {prob.title}
+                                </span>
+                              </div>
+                              <Badge
+                                variant={prob.is_solved ? "success" : "secondary"}
+                                className="shrink-0"
+                              >
+                                {prob.is_solved ? "Solved" : "Pending"}
+                              </Badge>
+                            </div>
+                          ))}
                     </div>
 
-                    <Link
-                      href={`/calendar?week=${currentWeek}&day=${currentDay}`}
-                      className="block w-full pt-1"
-                    >
-                      <Button className="w-full">Open Day Details</Button>
-                    </Link>
+                    {!isReadOnly && (
+                      <div className="space-y-2.5 pt-1">
+                        <Link
+                          href={`/calendar?week=${activeWeek}&day=${activeDay}`}
+                          className="block w-full"
+                        >
+                          <Button className="w-full">Open Day Details</Button>
+                        </Link>
+
+                        {!isSettingChecklist ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            onClick={openChecklistSelector}
+                          >
+                            <SlidersHorizontal className="h-3.5 w-3.5 mr-2" strokeWidth={1.75} />
+                            Set Today&apos;s Checklist
+                          </Button>
+                        ) : (
+                          <form
+                            onSubmit={handleConfirmChecklist}
+                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5 space-y-3"
+                          >
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label
+                                  htmlFor="checklist-week"
+                                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                                >
+                                  Week
+                                </label>
+                                <select
+                                  id="checklist-week"
+                                  value={selectedWeek}
+                                  onChange={(e) => {
+                                    setSelectedWeek(Number(e.target.value));
+                                    if (checklistError) setChecklistError("");
+                                  }}
+                                  className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-primary)]"
+                                >
+                                  {Array.from({ length: 12 }, (_, i) => i + 1).map((w) => (
+                                    <option key={w} value={w}>
+                                      Week {w}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="checklist-day"
+                                  className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                                >
+                                  Day
+                                </label>
+                                <select
+                                  id="checklist-day"
+                                  value={selectedDay}
+                                  onChange={(e) => {
+                                    setSelectedDay(Number(e.target.value));
+                                    if (checklistError) setChecklistError("");
+                                  }}
+                                  className="flex h-9 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[13px] text-[var(--text-primary)]"
+                                >
+                                  {Array.from({ length: 7 }, (_, i) => i + 1).map((d) => (
+                                    <option key={d} value={d}>
+                                      Day {d}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            {checklistError && (
+                              <p className="text-[12px] font-medium text-[var(--status-danger)]">
+                                {checklistError}
+                              </p>
+                            )}
+
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setIsSettingChecklist(false);
+                                  setChecklistError("");
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button type="submit" size="sm" isLoading={savingChecklist}>
+                                Confirm
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -350,7 +549,7 @@ export default function DashboardPage() {
                 </Badge>
               </div>
               <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                Record GitHub repositories, live demos, and reflection notes for mentor review.
+                Record daily solutions and Day 7 synthesis links for professor review.
               </p>
               <Link href="/submit" className="inline-block pt-1">
                 <Button variant="outline" size="sm">
@@ -360,32 +559,41 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {/* Recent Activity Feed */}
+            {/* Recent Activity: Previous Completed Day Only */}
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm space-y-3">
               <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <Clock className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
                 Recent Activity
               </h3>
 
-              {activities.length === 0 ? (
+              {!lastCompletedDay ? (
                 <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                  No recent activity recorded yet. Complete a problem or day to start.
+                  No completed day yet
                 </p>
               ) : (
-                <div className="divide-y divide-[var(--border-subtle)]">
-                  {activities.slice(0, 6).map((act) => (
-                    <div key={act.id} className="py-2.5 flex items-start gap-2.5">
-                      <div className="h-2 w-2 rounded-full bg-[var(--accent-primary)] mt-1.5 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] leading-[1.4] font-medium text-[var(--text-primary)] line-clamp-2">
-                          {act.description}
-                        </p>
-                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                          {formatTime(act.created_at)}
-                        </span>
-                      </div>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-bold text-[var(--text-primary)]">
+                        Week {lastCompletedDay.week_number} · Day {lastCompletedDay.day_number} completed
+                      </span>
+                      <Badge variant="success">
+                        {lastCompletedSolvedCount} Problem{lastCompletedSolvedCount === 1 ? "" : "s"} solved
+                      </Badge>
                     </div>
-                  ))}
+                    <p className="text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                      {lastCompletedDay.concepts}
+                    </p>
+                  </div>
+
+                  <Link
+                    href={`/submit?week=${lastCompletedDay.week_number}&day=${lastCompletedDay.day_number}`}
+                    className="inline-block"
+                  >
+                    <Button variant="outline" size="sm">
+                      View <ArrowRight className="ml-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
+                    </Button>
+                  </Link>
                 </div>
               )}
             </div>
