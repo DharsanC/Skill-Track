@@ -19,18 +19,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  DEV_MODE_CHANNEL,
+  DEV_MODE_STORAGE_KEY,
+  MAINTENANCE_MESSAGE,
+  MAINTENANCE_TITLE,
+  fetchLiveDevMode,
+  getSavedDevMode,
+  setSavedDevMode,
+} from "@/lib/dev-mode-client";
 
 type LoginMode = "learner" | "professor";
-
-const DEV_MODE_MESSAGE =
-  "The application is currently in development mode. Professor access is temporarily unavailable while updates are in progress. Please check back soon.";
 
 function LoginContent() {
   const searchParams = useSearchParams();
   const isDevModeRedirect = searchParams.get("dev_mode") === "1";
 
   const [mode, setMode] = useState<LoginMode>(isDevModeRedirect ? "professor" : "learner");
-  const [devMode, setDevMode] = useState<boolean>(isDevModeRedirect);
+  const [devMode, setDevMode] = useState<boolean>(
+    () => isDevModeRedirect || getSavedDevMode()
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [profPassword, setProfPassword] = useState("");
@@ -48,20 +56,65 @@ function LoginContent() {
   const supabase = createClient();
 
   const checkDevMode = useCallback(async () => {
-    try {
-      const res = await fetch("/api/dev-mode", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setDevMode(Boolean(data?.developmentMode));
-      }
-    } catch {
-      // ignore
-    }
+    const val = await fetchLiveDevMode();
+    setDevMode(val);
+    return val;
   }, []);
 
   useEffect(() => {
     checkDevMode();
+
+    let ch: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        ch = new BroadcastChannel(DEV_MODE_CHANNEL);
+        ch.onmessage = (event) => {
+          if (typeof event.data?.developmentMode === "boolean") {
+            setSavedDevMode(event.data.developmentMode);
+            setDevMode(event.data.developmentMode);
+          }
+        };
+      }
+    } catch {
+      // ignore
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === DEV_MODE_STORAGE_KEY) {
+        setDevMode(e.newValue === "true");
+      }
+    };
+    const onFocusOrOnline = () => {
+      void checkDevMode();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void checkDevMode();
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", onFocusOrOnline);
+    window.addEventListener("online", onFocusOrOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      ch?.close();
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", onFocusOrOnline);
+      window.removeEventListener("online", onFocusOrOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [checkDevMode]);
+
+  // Light polling while on Professor view so maintenance lift/start is reflected immediately
+  useEffect(() => {
+    if (mode !== "professor") return;
+    const interval = setInterval(() => {
+      void checkDevMode();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [mode, checkDevMode]);
 
   useEffect(() => {
     if (!hasSwitchedRef.current) return;
@@ -139,8 +192,8 @@ function LoginContent() {
     e.preventDefault();
     setErrorMsg("");
 
-    if (devMode) {
-      setErrorMsg(DEV_MODE_MESSAGE);
+    const isBlocked = await checkDevMode();
+    if (isBlocked) {
       return;
     }
 
@@ -159,6 +212,7 @@ function LoginContent() {
 
       const data = await res.json().catch(() => ({}));
       if (data?.developmentMode) {
+        setSavedDevMode(true);
         setDevMode(true);
         return;
       }
@@ -210,13 +264,19 @@ function LoginContent() {
         <div className="w-full max-w-[420px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 shadow-md">
           <div className="mb-6">
             <h1 className="text-[24px] font-bold leading-[1.25] tracking-tight text-[var(--text-primary)]">
-              {mode === "professor" ? "Professor sign in" : "Welcome back"}
-            </h1>
-            <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)] mt-1.5">
               {mode === "professor"
-                ? "Enter the professor password to open a read-only view of the learner's roadmap."
-                : "Sign in to continue your 12-week AI Engineer roadmap."}
-            </p>
+                ? devMode
+                  ? MAINTENANCE_TITLE
+                  : "Professor sign in"
+                : "Welcome back"}
+            </h1>
+            {!(mode === "professor" && devMode) && (
+              <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)] mt-1.5">
+                {mode === "professor"
+                  ? "Enter the professor password to open a read-only view of the learning plan."
+                  : "Sign in to continue your 12-week AI Engineer roadmap."}
+              </p>
+            )}
           </div>
 
           {errorMsg && (
@@ -316,7 +376,7 @@ function LoginContent() {
                 className="p-4 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-soft)] text-[var(--text-primary)] text-[13px] leading-[1.55] flex items-start gap-2.5"
               >
                 <Wrench className="h-4 w-4 shrink-0 mt-0.5 text-[var(--status-warning)]" strokeWidth={2} />
-                <span>{DEV_MODE_MESSAGE}</span>
+                <span>{MAINTENANCE_MESSAGE}</span>
               </div>
 
               <Button

@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 
 export const DEV_MODE_MESSAGE =
-  "The application is currently in development mode. Professor access is temporarily unavailable while updates are in progress. Please check back soon.";
+  "The platform is currently under maintenance. Professor access will be available again once maintenance is complete. Please check back shortly.";
 
 export interface AppServerState {
   developmentMode: boolean;

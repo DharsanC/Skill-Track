@@ -39,17 +39,10 @@ export async function GET(request: NextRequest) {
   const appState = await getServerAppState(profile?.id);
 
   if (appState.developmentMode) {
-    const res = NextResponse.json(
+    return NextResponse.json(
       { error: DEV_MODE_MESSAGE, developmentMode: true },
       { status: 403 }
     );
-    res.cookies.set(PROFESSOR_COOKIE_NAME, "", {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
-    });
-    return res;
   }
 
   if (profileErr || !profile) {

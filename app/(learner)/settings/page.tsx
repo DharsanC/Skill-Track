@@ -6,6 +6,7 @@ import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { ShieldAlert } from "lucide-react";
+import { broadcastDevMode, setSavedDevMode } from "@/lib/dev-mode-client";
 
 export default function SettingsPage() {
   const { isProfessor, isReadOnly } = useSkillTrack();
@@ -24,7 +25,9 @@ export default function SettingsPage() {
         if (res.ok) {
           const data = await res.json();
           if (!cancelled) {
-            setDevMode(Boolean(data.developmentMode));
+            const val = Boolean(data.developmentMode);
+            setDevMode(val);
+            setSavedDevMode(val);
           }
         }
       } catch {
@@ -66,11 +69,13 @@ export default function SettingsPage() {
         throw new Error("Failed to update");
       }
       const data = await res.json();
-      setDevMode(Boolean(data.developmentMode));
+      const val = Boolean(data.developmentMode);
+      setDevMode(val);
+      broadcastDevMode(val);
       setConfirmEnable(false);
       success(
-        data.developmentMode ? "Development Mode enabled" : "Development Mode disabled",
-        data.developmentMode
+        val ? "Development Mode enabled" : "Development Mode disabled",
+        val
           ? "Professor access is now blocked."
           : "Professor login is available again."
       );

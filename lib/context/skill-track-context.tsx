@@ -21,6 +21,13 @@ import {
   loadCachedSnapshot,
   saveCachedSnapshot,
 } from "@/lib/offline-store";
+import {
+  DEV_MODE_CHANNEL,
+  DEV_MODE_STORAGE_KEY,
+  fetchLiveDevMode,
+  getSavedDevMode,
+  setSavedDevMode,
+} from "@/lib/dev-mode-client";
 
 interface SkillTrackContextType {
   profile: Profile | null;
@@ -36,6 +43,7 @@ interface SkillTrackContextType {
   activeDay: number;
   isReadOnly: boolean;
   isProfessor: boolean;
+  professorBlocked: boolean;
   refreshData: () => Promise<void>;
   setChecklistDay: (week: number, day: number) => Promise<{ ok: boolean; error?: string }>;
   toggleProblemSolved: (problemId: string, isSolved: boolean, solutionNotes?: string) => Promise<boolean>;
@@ -141,6 +149,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   const [activeWeek, setActiveWeek] = useState<number>(1);
   const [activeDay, setActiveDay] = useState<number>(1);
   const [isProfessor, setIsProfessor] = useState<boolean>(false);
+  const [professorBlocked, setProfessorBlocked] = useState<boolean>(() => getSavedDevMode());
 
   const effectiveReadOnly = isReadOnly || isProfessor;
 
@@ -217,14 +226,25 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           const profRes = await fetch("/api/professor/data", { cache: "no-store" });
           if (profRes.status === 403) {
             const errData = await profRes.json().catch(() => ({}));
-            if (errData?.developmentMode && typeof window !== "undefined") {
-              window.location.href = "/login?dev_mode=1";
+            if (errData?.developmentMode) {
+              setSavedDevMode(true);
+              setIsProfessor(true);
+              setProfessorBlocked(true);
+              setProfile(null);
+              setWeeks([]);
+              setSkills([]);
+              setSubmission(null);
+              setShareLink(null);
+              setActivities([]);
+              setLoading(false);
               return;
             }
           }
           if (profRes.ok) {
             const profData = await profRes.json();
             if (profData?.isProfessor) {
+              setSavedDevMode(false);
+              setProfessorBlocked(false);
               const pWeek = Number(profData.activeWeek) || 1;
               const pDay = Number(profData.activeDay) || 1;
               const pLast =
@@ -255,9 +275,22 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           }
         } catch {
           if (typeof navigator !== "undefined" && !navigator.onLine) {
+            if (getSavedDevMode()) {
+              setIsProfessor(true);
+              setProfessorBlocked(true);
+              setProfile(null);
+              setWeeks([]);
+              setSkills([]);
+              setSubmission(null);
+              setShareLink(null);
+              setActivities([]);
+              setLoading(false);
+              return;
+            }
             const cachedProf = loadCachedSnapshot("professor");
             if (cachedProf) {
               setIsProfessor(true);
+              setProfessorBlocked(false);
               setProfile(cachedProf.profile);
               setWeeks(cachedProf.weeks);
               setSkills([]);
@@ -458,23 +491,48 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     loadData();
   }, [loadData]);
 
-  // Light polling (30s) and window focus refresh for Professor view so it stays synced with Learner & Dev Mode
+  // Instant cross-tab, PWA, visibility, focus, online, and 5s cross-device sync for Professor view
   useEffect(() => {
     if (!isProfessor) return;
 
-    const refreshProfessor = async () => {
+    const applyDevModeState = (blocked: boolean) => {
+      setSavedDevMode(blocked);
+      if (blocked) {
+        setProfessorBlocked(true);
+        setProfile(null);
+        setWeeks([]);
+        setSubmission(null);
+        setActivities([]);
+      } else {
+        setProfessorBlocked((prev) => {
+          if (prev) {
+            void loadData();
+          }
+          return false;
+        });
+      }
+    };
+
+    const checkDevModeNow = async () => {
+      const blocked = await fetchLiveDevMode();
+      applyDevModeState(blocked);
+    };
+
+    const refreshProfessorData = async () => {
       try {
         const res = await fetch("/api/professor/data", { cache: "no-store" });
         if (res.status === 403) {
           const errData = await res.json().catch(() => ({}));
-          if (errData?.developmentMode && typeof window !== "undefined") {
-            window.location.href = "/login?dev_mode=1";
+          if (errData?.developmentMode) {
+            applyDevModeState(true);
           }
           return;
         }
         if (res.ok) {
           const profData = await res.json();
           if (profData?.isProfessor) {
+            setSavedDevMode(false);
+            setProfessorBlocked(false);
             setProfile(profData.profile || null);
             setWeeks(profData.weeks || []);
             setSubmission(profData.submission || null);
@@ -489,15 +547,63 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       }
     };
 
-    const interval = setInterval(refreshProfessor, 30000);
-    const onFocus = () => refreshProfessor();
-    window.addEventListener("focus", onFocus);
+    let ch: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        ch = new BroadcastChannel(DEV_MODE_CHANNEL);
+        ch.onmessage = (event) => {
+          if (typeof event.data?.developmentMode === "boolean") {
+            applyDevModeState(event.data.developmentMode);
+          }
+        };
+      }
+    } catch {
+      // ignore
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === DEV_MODE_STORAGE_KEY) {
+        applyDevModeState(e.newValue === "true");
+      }
+    };
+    const onFocusOrOnline = () => {
+      void checkDevModeNow();
+      void refreshProfessorData();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void checkDevModeNow();
+        void refreshProfessorData();
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", onFocusOrOnline);
+    window.addEventListener("online", onFocusOrOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // 5-second fast check for cross-device Development Mode changes
+    const devModeInterval = setInterval(() => {
+      void checkDevModeNow();
+    }, 5000);
+
+    // 30-second data refresh when allowed
+    const dataInterval = setInterval(() => {
+      if (!professorBlocked) {
+        void refreshProfessorData();
+      }
+    }, 30000);
 
     return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
+      ch?.close();
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", onFocusOrOnline);
+      window.removeEventListener("online", onFocusOrOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(devModeInterval);
+      clearInterval(dataInterval);
     };
-  }, [isProfessor]);
+  }, [isProfessor, professorBlocked, loadData]);
 
   const earliestIncomplete = React.useMemo(() => findEarliestIncompleteDay(weeks), [weeks]);
 
@@ -1711,6 +1817,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         activeDay: effectiveActiveDay,
         isReadOnly: effectiveReadOnly,
         isProfessor,
+        professorBlocked,
         refreshData: loadData,
         setChecklistDay,
         advanceChecklistToNext,
