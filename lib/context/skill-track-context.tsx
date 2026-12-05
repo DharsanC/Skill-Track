@@ -14,12 +14,17 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import seedData from "@/lib/seed/seed_data.json";
 import {
+  clearCachedSnapshot,
+  clearLastActiveUserId,
   clearOfflineQueue,
+  clearSwRuntimeCaches,
   enqueueOfflineMutation,
+  getLastActiveUserId,
   getOfflineQueue,
   isOfflineError,
   loadCachedSnapshot,
   saveCachedSnapshot,
+  setLastActiveUserId,
 } from "@/lib/offline-store";
 import {
   DEV_MODE_CHANNEL,
@@ -45,6 +50,7 @@ interface SkillTrackContextType {
   isProfessor: boolean;
   professorBlocked: boolean;
   refreshData: () => Promise<void>;
+  prepareLogout: () => Promise<void>;
   setChecklistDay: (week: number, day: number) => Promise<{ ok: boolean; error?: string }>;
   toggleProblemSolved: (problemId: string, isSolved: boolean, solutionNotes?: string) => Promise<boolean>;
   toggleDayCompleted: (dayId: string, isCompleted: boolean) => Promise<boolean>;
@@ -170,10 +176,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   }, []);
 
-  const flushOfflineQueue = useCallback(async () => {
+  const flushOfflineQueue = useCallback(async (explicitUserId?: string) => {
     if (effectiveReadOnly) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
-    const queue = getOfflineQueue();
+    const targetUserId = explicitUserId || profile?.id || getLastActiveUserId();
+    if (!targetUserId) return;
+    const queue = getOfflineQueue(targetUserId);
     if (queue.length === 0) return;
 
     try {
@@ -198,12 +206,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           if (error) throw error;
         }
       }
-      clearOfflineQueue();
-      await fetch("/api/last-updated", { method: "POST" }).catch(() => {});
+      clearOfflineQueue(targetUserId);
+      await fetch("/api/last-updated", { method: "POST" }).catch(() => { });
     } catch {
       // Keep remaining queue for next reconnect
     }
-  }, [supabase, effectiveReadOnly]);
+  }, [supabase, effectiveReadOnly, profile?.id]);
 
   const loadData = useCallback(async () => {
     if (isReadOnly && initialData) {
@@ -306,7 +314,8 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         }
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
-          const cachedLearner = loadCachedSnapshot("learner");
+          const lastUserId = getLastActiveUserId();
+          const cachedLearner = loadCachedSnapshot("learner", lastUserId);
           if (cachedLearner) {
             setIsProfessor(false);
             setProfile(cachedLearner.profile);
@@ -334,6 +343,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
       }
 
       setIsProfessor(false);
+      setLastActiveUserId(user.id);
 
       // Load learner's checklist pointer & server lastUpdatedAt
       try {
@@ -444,7 +454,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     } catch (err) {
       console.error("Error loading Skill Track data:", err);
       if (isOfflineError(err)) {
-        const cached = loadCachedSnapshot("learner");
+        const cached = loadCachedSnapshot("learner", getLastActiveUserId());
         if (cached) {
           setProfile(cached.profile);
           setWeeks(cached.weeks);
@@ -464,16 +474,20 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
   // Persist learner snapshot to localStorage whenever core data changes
   useEffect(() => {
     if (!isProfessor && !isReadOnly && profile) {
-      saveCachedSnapshot("learner", {
-        profile,
-        weeks,
-        skills,
-        submission,
-        activities,
-        activeWeek,
-        activeDay,
-        lastUpdatedAt: lastUpdated,
-      });
+      saveCachedSnapshot(
+        "learner",
+        {
+          profile,
+          weeks,
+          skills,
+          submission,
+          activities,
+          activeWeek,
+          activeDay,
+          lastUpdatedAt: lastUpdated,
+        },
+        profile.id
+      );
     }
   }, [isProfessor, isReadOnly, profile, weeks, skills, submission, activities, activeWeek, activeDay, lastUpdated]);
 
@@ -683,12 +697,12 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           problems: (d.problems || []).map((p) =>
             p.id === problemId
               ? {
-                  ...p,
-                  is_solved: isSolved,
-                  solution_notes: solutionNotes !== undefined ? solutionNotes : p.solution_notes,
-                  solved_at: isSolved ? timestamp : null,
-                  updated_at: timestamp,
-                }
+                ...p,
+                is_solved: isSolved,
+                solution_notes: solutionNotes !== undefined ? solutionNotes : p.solution_notes,
+                solved_at: isSolved ? timestamp : null,
+                updated_at: timestamp,
+              }
               : p
           ),
         })),
@@ -749,11 +763,11 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         days: (w.days || []).map((d) =>
           d.id === dayId
             ? {
-                ...d,
-                is_completed: isCompleted,
-                completed_at: isCompleted ? timestamp : null,
-                updated_at: timestamp,
-              }
+              ...d,
+              is_completed: isCompleted,
+              completed_at: isCompleted ? timestamp : null,
+              updated_at: timestamp,
+            }
             : d
         ),
       }))
@@ -863,10 +877,10 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         projects:
           day7Url
             ? (w.projects || []).map((pr) =>
-                pr.id === day7Url.projectId
-                  ? { ...pr, github_url: day7Url.url, updated_at: timestamp }
-                  : pr
-              )
+              pr.id === day7Url.projectId
+                ? { ...pr, github_url: day7Url.url, updated_at: timestamp }
+                : pr
+            )
             : w.projects,
       }))
     );
@@ -978,22 +992,22 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
               problems:
                 dayNumber <= 6
                   ? (d.problems || []).map((p) => ({
-                      ...p,
-                      is_solved: shouldComplete,
-                      solved_at: shouldComplete ? p.solved_at || timestamp : null,
-                      updated_at: timestamp,
-                    }))
+                    ...p,
+                    is_solved: shouldComplete,
+                    solved_at: shouldComplete ? p.solved_at || timestamp : null,
+                    updated_at: timestamp,
+                  }))
                   : d.problems,
             };
           }),
           projects:
             dayNumber === 7
               ? (w.projects || []).map((pr) => ({
-                  ...pr,
-                  is_completed: shouldComplete,
-                  completed_at: shouldComplete ? pr.completed_at || timestamp : null,
-                  updated_at: timestamp,
-                }))
+                ...pr,
+                is_completed: shouldComplete,
+                completed_at: shouldComplete ? pr.completed_at || timestamp : null,
+                updated_at: timestamp,
+              }))
               : w.projects,
         };
       })
@@ -1040,11 +1054,11 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
           w.week_number !== weekNumber
             ? w
             : {
-                ...w,
-                days: (w.days || []).map((d) =>
-                  d.id === dayId ? { ...d, is_completed: false } : d
-                ),
-              }
+              ...w,
+              days: (w.days || []).map((d) =>
+                d.id === dayId ? { ...d, is_completed: false } : d
+              ),
+            }
         );
         const earliest = findEarliestIncompleteDay(updatedWeeks);
         if (earliest) {
@@ -1471,40 +1485,40 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     const defaultProjects: WeeklyProject[] =
       dayNumber === 7
         ? (seedWeek.projects || []).map((sp: any) => ({
-            id: crypto.randomUUID(),
-            user_id: profile?.id || "demo-user",
-            week_id: targetWeek.id,
-            week_number: weekNumber,
-            project_number: sp.project_number,
-            title: sp.title,
-            description: sp.description,
-            is_completed: false,
-            github_url: "",
-            deployed_url: "",
-            notes: "",
-            completed_at: null,
-            created_at: timestamp,
-            updated_at: timestamp,
-          }))
+          id: crypto.randomUUID(),
+          user_id: profile?.id || "demo-user",
+          week_id: targetWeek.id,
+          week_number: weekNumber,
+          project_number: sp.project_number,
+          title: sp.title,
+          description: sp.description,
+          is_completed: false,
+          github_url: "",
+          deployed_url: "",
+          notes: "",
+          completed_at: null,
+          created_at: timestamp,
+          updated_at: timestamp,
+        }))
         : targetWeek.projects || [];
 
     setWeeks((prev) =>
       prev.map((w) =>
         w.week_number === weekNumber
           ? {
-              ...w,
-              days: (w.days || []).map((d) =>
-                d.id === targetDay.id
-                  ? {
-                      ...d,
-                      concepts: seedDay.concepts || "",
-                      problems: dayNumber === 7 ? d.problems : defaultProblems,
-                      updated_at: timestamp,
-                    }
-                  : d
-              ),
-              projects: dayNumber === 7 ? defaultProjects : w.projects,
-            }
+            ...w,
+            days: (w.days || []).map((d) =>
+              d.id === targetDay.id
+                ? {
+                  ...d,
+                  concepts: seedDay.concepts || "",
+                  problems: dayNumber === 7 ? d.problems : defaultProblems,
+                  updated_at: timestamp,
+                }
+                : d
+            ),
+            projects: dayNumber === 7 ? defaultProjects : w.projects,
+          }
           : w
       )
     );
@@ -1801,6 +1815,23 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
     }
   };
 
+  const prepareLogout = useCallback(async () => {
+    const activeUserId = profile?.id || getLastActiveUserId();
+    if (!isProfessor && !isReadOnly && activeUserId) {
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        await flushOfflineQueue(activeUserId);
+      }
+      // Clear cached snapshot so another user never sees it; queued offline mutations
+      // remain safely scoped under activeUserId if still offline (never dropped).
+      clearCachedSnapshot("learner", activeUserId);
+    } else if (isProfessor) {
+      clearCachedSnapshot("professor");
+    }
+    clearLastActiveUserId();
+    // Note: skill_track_dev_mode is intentionally NEVER cleared on logout.
+    await clearSwRuntimeCaches();
+  }, [isProfessor, isReadOnly, profile?.id, flushOfflineQueue]);
+
   return (
     <SkillTrackContext.Provider
       value={{
@@ -1819,6 +1850,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
         isProfessor,
         professorBlocked,
         refreshData: loadData,
+        prepareLogout,
         setChecklistDay,
         advanceChecklistToNext,
         toggleProblemSolved,

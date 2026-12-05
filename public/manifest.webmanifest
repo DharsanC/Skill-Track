@@ -3,6 +3,8 @@
   "name": "Skill Track",
   "short_name": "Skill Track",
   "description": "12-Week AI Engineer Learning Plan and Daily Problem-Solving Tracker.",
+  "lang": "en",
+  "categories": ["education", "productivity"],
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
@@ -43,6 +45,22 @@
       "description": "Open your 12-week daily learning schedule",
       "url": "/calendar",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Skill Track Desktop Dashboard"
+    },
+    {
+      "src": "/screenshots/mobile-narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Skill Track Mobile Dashboard"
     }
   ]
 }

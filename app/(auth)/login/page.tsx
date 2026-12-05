@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { clearSwRuntimeCaches } from "@/lib/offline-store";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   DEV_MODE_CHANNEL,
@@ -171,6 +172,7 @@ function LoginContent() {
           setErrorMsg(error.message);
         }
       } else if (data.session) {
+        await clearSwRuntimeCaches();
         router.refresh();
         router.push("/dashboard");
       }
@@ -221,6 +223,7 @@ function LoginContent() {
         return;
       }
 
+      await clearSwRuntimeCaches();
       router.refresh();
       router.push("/dashboard");
     } catch {

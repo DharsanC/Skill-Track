@@ -12,13 +12,14 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 export function Header({ title, isReadOnly = false }: { title: string; isReadOnly?: boolean }) {
-  const { lastUpdated, saveStatus, profile, isProfessor } = useSkillTrack();
+  const { lastUpdated, saveStatus, profile, isProfessor, prepareLogout } = useSkillTrack();
   const { canInstall, promptInstall } = usePwa();
   const router = useRouter();
   const supabase = createClient();
 
   const handleSignOut = async () => {
     try {
+      await prepareLogout();
       if (isProfessor) {
         await fetch("/api/professor/logout", { method: "POST" });
       } else {
