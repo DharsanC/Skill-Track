@@ -80,7 +80,7 @@ export default function SettingsPage() {
           : "Professor login is available again."
       );
     } catch {
-      error("Failed to update Development Mode");
+      error("Could not save the setting. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -122,9 +122,8 @@ export default function SettingsPage() {
 
             <div className="flex items-center gap-3 shrink-0">
               <span
-                className={`text-[12px] font-mono font-bold uppercase ${
-                  devMode ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"
-                }`}
+                className={`text-[12px] font-mono font-bold uppercase ${devMode ? "text-[var(--status-warning)]" : "text-[var(--text-muted)]"
+                  }`}
               >
                 {loading ? "..." : devMode ? "ON" : "OFF"}
               </span>
@@ -136,14 +135,12 @@ export default function SettingsPage() {
                 aria-label="Development Mode"
                 disabled={loading || saving}
                 onClick={handleSwitchClick}
-                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] disabled:opacity-50 ${
-                  devMode ? "bg-[var(--status-warning)]" : "bg-[var(--bg-muted)]"
-                }`}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] disabled:opacity-50 ${devMode ? "bg-[var(--status-warning)]" : "bg-[var(--bg-muted)]"
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-150 ${
-                    devMode ? "translate-x-5" : "translate-x-0.5"
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-150 ${devMode ? "translate-x-5" : "translate-x-0.5"
+                    }`}
                 />
               </button>
             </div>

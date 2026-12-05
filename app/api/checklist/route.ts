@@ -3,6 +3,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getServerAppState, updateServerAppState } from "@/lib/server-state";
 import { PROFESSOR_COOKIE_NAME, verifyProfessorSessionToken } from "@/lib/professor-session";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
+
 export async function GET(request: NextRequest) {
   const profToken = request.cookies.get(PROFESSOR_COOKIE_NAME)?.value;
   if (await verifyProfessorSessionToken(profToken)) {
@@ -16,11 +23,14 @@ export async function GET(request: NextRequest) {
   }
 
   const state = await getServerAppState(user.id);
-  return NextResponse.json({
-    activeWeek: state.activeWeek,
-    activeDay: state.activeDay,
-    lastUpdatedAt: state.lastUpdatedAt,
-  });
+  return NextResponse.json(
+    {
+      activeWeek: state.activeWeek,
+      activeDay: state.activeDay,
+      lastUpdatedAt: state.lastUpdatedAt,
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -72,16 +82,30 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const timestamp = new Date().toISOString();
-  const next = await updateServerAppState(user.id, {
-    activeWeek: week,
-    activeDay: day,
-    lastUpdatedAt: timestamp,
-  });
+  try {
+    const timestamp = new Date().toISOString();
+    const next = await updateServerAppState(user.id, {
+      activeWeek: week,
+      activeDay: day,
+      lastUpdatedAt: timestamp,
+    });
 
-  return NextResponse.json({
-    activeWeek: next.activeWeek,
-    activeDay: next.activeDay,
-    lastUpdatedAt: next.lastUpdatedAt,
-  });
+    return NextResponse.json(
+      {
+        activeWeek: next.activeWeek,
+        activeDay: next.activeDay,
+        lastUpdatedAt: next.lastUpdatedAt,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  } catch (err) {
+    console.error(
+      "[api/checklist] Failed to update checklist:",
+      err instanceof Error ? err.message : "unknown error"
+    );
+    return NextResponse.json(
+      { error: "Could not save the setting. Please try again." },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
 }

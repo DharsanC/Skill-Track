@@ -77,11 +77,11 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* Account & Roadmap Settings */}
+        {/* Account Profile */}
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm space-y-5">
           <div>
             <h2 className="text-[18px] font-bold leading-[1.3] tracking-tight text-[var(--text-primary)]">
-              Account &amp; Roadmap Settings
+              Account Profile
             </h2>
             <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               Updating your start date automatically recalculates all 84 target calendar dates.

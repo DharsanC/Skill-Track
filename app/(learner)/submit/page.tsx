@@ -203,21 +203,19 @@ function DaySubmitCard({
   return (
     <div
       id={`submit-week-${week.week_number}-day-${day.day_number}`}
-      className={`p-5 space-y-4 transition-colors duration-300 ${
-        isHighlighted
-          ? "ring-2 ring-inset ring-[var(--accent-primary)] bg-[var(--accent-primary-soft)]/30"
-          : isDay7
+      className={`p-5 space-y-4 transition-colors duration-300 ${isHighlighted
+        ? "ring-2 ring-inset ring-[var(--accent-primary)] bg-[var(--accent-primary-soft)]/30"
+        : isDay7
           ? "bg-[var(--accent-primary-soft)]/20"
           : ""
-      }`}
+        }`}
     >
       {/* Day Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span
-            className={`text-[13px] font-mono tabular-nums font-bold ${
-              isDay7 ? "text-[var(--accent-primary)]" : "text-[var(--text-primary)]"
-            }`}
+            className={`text-[13px] font-mono tabular-nums font-bold ${isDay7 ? "text-[var(--accent-primary)]" : "text-[var(--text-primary)]"
+              }`}
           >
             Day {day.day_number}
           </span>
@@ -571,7 +569,7 @@ function SubmitContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Header title="Submission & Deliverables" isReadOnly={isReadOnly} />
+      <Header title="Submissions" isReadOnly={isReadOnly} />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Page Heading */}
@@ -582,8 +580,8 @@ function SubmitContent() {
                 {submission?.status === "submitted"
                   ? "Official Submission: Submitted"
                   : submission
-                  ? "Status: Draft in Progress"
-                  : "Not Initialized"}
+                    ? "Status: Draft in Progress"
+                    : "Not Initialized"}
               </Badge>
               {submission?.submitted_at && (
                 <span className="text-[12px] font-mono tabular-nums text-[var(--text-secondary)]">
@@ -592,7 +590,7 @@ function SubmitContent() {
               )}
             </div>
             <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
-              Portfolio &amp; Deliverables
+              Submission Management
             </h1>
             <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)]">
               Save drafts as you work, then click Submit Solutions to mark a day Completed.

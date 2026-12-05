@@ -92,7 +92,7 @@ export default function SkillsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Header title="Skills Inventory" />
+      <Header title="Skills" />
 
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Page Header */}
@@ -100,7 +100,7 @@ export default function SkillsPage() {
           <div className="space-y-1 max-w-[65ch]">
             <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)] flex items-center gap-2.5">
               <Sparkles className="h-6 w-6 text-[var(--accent-primary)] shrink-0" strokeWidth={2} />
-              Skills &amp; Competencies
+              Skills Management
             </h1>
             <p className="text-[14px] leading-[1.55] text-[var(--text-secondary)]">
               Add, edit, or calibrate skills to match your target AI Engineer role.
@@ -162,7 +162,7 @@ export default function SkillsPage() {
         {/* Skills Table / List */}
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 flex items-center justify-between text-[12px] font-mono tabular-nums font-semibold text-[var(--text-secondary)]">
-            <span>TRACKED COMPETENCIES</span>
+            <span>REQUIRED SKILLS</span>
             <span>{filteredSkills.length} shown</span>
           </div>
 
@@ -218,8 +218,8 @@ export default function SkillsPage() {
                         skill.status === "Completed"
                           ? "success"
                           : skill.status === "In Progress"
-                          ? "indigo"
-                          : "secondary"
+                            ? "indigo"
+                            : "secondary"
                       }
                     >
                       {skill.status}

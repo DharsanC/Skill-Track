@@ -11,6 +11,13 @@ import {
 } from "@/lib/professor-session";
 import { DEV_MODE_MESSAGE, getServerAppState } from "@/lib/server-state";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
+
 function getClientKey(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -24,7 +31,7 @@ export async function POST(request: NextRequest) {
   if (state.developmentMode) {
     return NextResponse.json(
       { error: DEV_MODE_MESSAGE, developmentMode: true },
-      { status: 403 }
+      { status: 403, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -72,7 +79,7 @@ export async function POST(request: NextRequest) {
   clearProfessorAttempts(clientKey);
   const token = await createProfessorSessionToken();
 
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
   response.cookies.set(PROFESSOR_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",

@@ -7,6 +7,11 @@ import {
 import { DEV_MODE_MESSAGE, getServerAppState } from "@/lib/server-state";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(PROFESSOR_COOKIE_NAME)?.value;
@@ -41,7 +46,7 @@ export async function GET(request: NextRequest) {
   if (appState.developmentMode) {
     return NextResponse.json(
       { error: DEV_MODE_MESSAGE, developmentMode: true },
-      { status: 403 }
+      { status: 403, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -88,14 +93,17 @@ export async function GET(request: NextRequest) {
     projects: (w.projects || []).sort((a: any, b: any) => a.project_number - b.project_number),
   }));
 
-  return NextResponse.json({
-    isProfessor: true,
-    profile,
-    weeks: sortedWeeks,
-    submission: subRes.data || null,
-    activities: actsRes.data || [],
-    activeWeek: appState.activeWeek,
-    activeDay: appState.activeDay,
-    lastUpdatedAt: appState.lastUpdatedAt,
-  });
+  return NextResponse.json(
+    {
+      isProfessor: true,
+      profile,
+      weeks: sortedWeeks,
+      submission: subRes.data || null,
+      activities: actsRes.data || [],
+      activeWeek: appState.activeWeek,
+      activeDay: appState.activeDay,
+      lastUpdatedAt: appState.lastUpdatedAt,
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }
