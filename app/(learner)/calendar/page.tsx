@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
@@ -34,20 +34,34 @@ function CalendarContent() {
 
   const [activeDayNumber, setActiveDayNumber] = useState<number | null>(null);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const didAutoOpenKeyRef = useRef<string>("");
 
   const startDate = profile?.start_date || "";
   const currentWeek = weeks.find((w) => w.week_number === selectedWeekNum) || weeks[0];
 
   useEffect(() => {
-    if (initialDayParam >= 1 && initialDayParam <= 6 && currentWeek?.days) {
+    if (initialWeekParam >= 1 && initialWeekParam <= 12) {
+      setSelectedWeekNum(initialWeekParam);
+    }
+  }, [initialWeekParam]);
+
+  useEffect(() => {
+    const targetKey = `${initialWeekParam}-${initialDayParam}`;
+    if (didAutoOpenKeyRef.current === targetKey || !currentWeek?.days) return;
+    if (currentWeek.week_number !== initialWeekParam && weeks.some((w) => w.week_number === initialWeekParam)) {
+      return;
+    }
+    if (initialDayParam >= 1 && initialDayParam <= 6) {
       const targetDay = currentWeek.days.find((d) => d.day_number === initialDayParam);
       if (targetDay) {
+        didAutoOpenKeyRef.current = targetKey;
         setActiveDayNumber(targetDay.day_number);
       }
     } else if (initialDayParam === 7) {
+      didAutoOpenKeyRef.current = targetKey;
       setIsProjectModalOpen(true);
     }
-  }, [initialDayParam, currentWeek]);
+  }, [initialWeekParam, initialDayParam, currentWeek, weeks]);
 
   if (!currentWeek) {
     return (
@@ -157,14 +171,6 @@ function CalendarContent() {
               <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
                 {currentWeek.title}
               </h1>
-              <p className="text-[14px] leading-[1.6] text-[var(--text-secondary)]">
-                <strong className="font-semibold text-[var(--text-primary)]">Weekly Goal:</strong>{" "}
-                {currentWeek.weekly_goal}
-              </p>
-              <p className="text-[13px] leading-[1.6] text-[var(--text-secondary)]">
-                <strong className="font-semibold text-[var(--text-primary)]">Expected Outcome:</strong>{" "}
-                {currentWeek.weekly_outcome}
-              </p>
             </div>
 
             <div className="flex flex-col items-start md:items-end justify-between shrink-0 space-y-3 min-w-[180px]">

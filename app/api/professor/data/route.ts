@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
       isProfessor: true,
       profile: null,
       weeks: [],
+      skills: [],
       submission: null,
       activities: [],
       activeWeek: appState.activeWeek,
@@ -63,12 +64,17 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const [weeksRes, subRes, actsRes] = await Promise.all([
+  const [weeksRes, skillsRes, subRes, actsRes] = await Promise.all([
     admin
       .from("plan_weeks")
       .select("*, days:plan_days(*, problems(*)), projects:weekly_projects(*)")
       .eq("user_id", profile.id)
       .order("week_number", { ascending: true }),
+    admin
+      .from("skills")
+      .select("*")
+      .eq("user_id", profile.id)
+      .order("created_at", { ascending: true }),
     admin
       .from("submissions")
       .select("*")
@@ -98,6 +104,7 @@ export async function GET(request: NextRequest) {
       isProfessor: true,
       profile,
       weeks: sortedWeeks,
+      skills: skillsRes.data || [],
       submission: subRes.data || null,
       activities: actsRes.data || [],
       activeWeek: appState.activeWeek,

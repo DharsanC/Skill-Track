@@ -47,7 +47,6 @@ export default function DashboardPage() {
   const {
     profile,
     weeks,
-    submission,
     loading,
     lastUpdated,
     activeWeek,
@@ -87,6 +86,31 @@ export default function DashboardPage() {
 
   const activeWeekData = weeks.find((w) => w.week_number === activeWeek) || weeks[0];
   const todayDayData = activeWeekData?.days?.find((d) => d.day_number === activeDay);
+
+  const sortedWeeks = [...weeks].sort((a, b) => a.week_number - b.week_number);
+  let jumpWeek = 1;
+  let jumpDay = 1;
+  let foundIncomplete = false;
+  for (const w of sortedWeeks) {
+    const sortedDays = [...(w.days || [])].sort((a, b) => a.day_number - b.day_number);
+    const firstOpen = sortedDays.find((d) => !d.is_completed);
+    if (firstOpen) {
+      jumpWeek = w.week_number;
+      jumpDay = firstOpen.day_number;
+      foundIncomplete = true;
+      break;
+    }
+  }
+  if (!foundIncomplete && sortedWeeks.length > 0) {
+    const lastWeek = sortedWeeks[sortedWeeks.length - 1];
+    const lastDay = [...(lastWeek.days || [])].sort((a, b) => b.day_number - a.day_number)[0];
+    jumpWeek = lastWeek.week_number;
+    jumpDay = lastDay?.day_number || 7;
+  }
+
+  const currentWorkingWeek =
+    sortedWeeks.find((w) => (w.days || []).some((d) => !d.is_completed)) ||
+    sortedWeeks[sortedWeeks.length - 1];
 
   const learnerName =
     profile?.name?.trim() || profile?.email?.split("@")[0] || "Learner";
@@ -136,14 +160,14 @@ export default function DashboardPage() {
       <div className="flex-1 px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full mx-auto space-y-6">
         {/* Top Workspace Header */}
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <div className="space-y-2 max-w-[68ch]">
               <div className="flex flex-wrap items-center gap-2.5">
                 <Badge variant="indigo" className="font-mono tabular-nums">
                   {hasPlan ? `Week ${activeWeek} · Day ${activeDay}` : "No Plan Loaded"}
                 </Badge>
               </div>
-              <h1 className="text-[26px] sm:text-[32px] font-bold leading-[1.2] tracking-tight text-[var(--text-primary)]">
+              <h1 className="text-[26px] sm:text-[32px] font-bold leading-[1.15] tracking-tight text-[var(--text-primary)]">
                 {greetingText}
               </h1>
               <p className="text-[14px] sm:text-[15px] leading-[1.55] text-[var(--text-secondary)]">
@@ -153,9 +177,6 @@ export default function DashboardPage() {
                     <strong className="font-semibold text-[var(--text-primary)]">
                       {activeWeekData?.title}
                     </strong>
-                    .{" "}
-                    {todayDayData?.concepts ||
-                      "Complete daily concepts and interview-style problem sets."}
                   </>
                 ) : loading ? (
                   "Loading your roadmap data..."
@@ -172,13 +193,15 @@ export default function DashboardPage() {
                 </span>
               )}
               <div className="flex flex-wrap items-center gap-2.5">
-                <Link href="/calendar">
-                  <Button>
+                <Link href={hasPlan ? `/calendar?week=${jumpWeek}&day=${jumpDay}` : "/calendar"}>
+                  <Button className="min-h-[44px] sm:min-h-[40px]">
                     Jump to Today <ArrowRight className="ml-2 h-4 w-4" strokeWidth={2} />
                   </Button>
                 </Link>
                 <Link href="/progress">
-                  <Button variant="outline">View Analytics</Button>
+                  <Button variant="outline" className="min-h-[44px] sm:min-h-[40px]">
+                    View Analytics
+                  </Button>
                 </Link>
               </div>
             </div>
@@ -237,7 +260,7 @@ export default function DashboardPage() {
               </Link>
             </div>
 
-            {weeks.length === 0 ? (
+            {!currentWorkingWeek ? (
               <div className="p-10 text-center space-y-2">
                 <h3 className="text-[16px] font-bold text-[var(--text-primary)]">
                   No curriculum weeks found
@@ -248,10 +271,10 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
-                {weeks.map((week) => {
+                {[currentWorkingWeek].map((week) => {
                   const daysDone = (week.days || []).filter((d) => d.is_completed).length;
                   const weekPct = Math.round((daysDone / 7) * 100);
-                  const isCurrent = week.week_number === activeWeek;
+                  const isCurrent = week.week_number === currentWorkingWeek.week_number;
 
                   return (
                     <Link
@@ -287,14 +310,11 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0 pl-12 sm:pl-0">
-                        <div className="w-20 hidden sm:block">
+                        <div className="w-24 hidden sm:block">
                           <Progress value={weekPct} className="h-1.5" />
                         </div>
-                        <span className="font-mono tabular-nums text-[12px] text-[var(--text-secondary)] w-12 text-right">
-                          {daysDone}/7d
-                        </span>
                         <span className="font-mono tabular-nums text-[12px] font-semibold text-[var(--text-primary)] w-10 text-right">
-                          {weekPct}%
+                          {daysDone}/7
                         </span>
                         <ArrowRight
                           className="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-all shrink-0"
@@ -471,68 +491,47 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Submission Summary */}
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[15px] font-bold text-[var(--text-primary)]">
-                  Submission
-                </h3>
-                <Badge variant={submission?.status === "submitted" ? "success" : "warning"}>
-                  {submission?.status === "submitted"
-                    ? "Submitted"
-                    : submission
-                    ? "Draft"
-                    : "Not Started"}
-                </Badge>
-              </div>
-              <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                Record daily solutions and Day 7 synthesis links for professor review.
-              </p>
-              <Link href="/submit" className="inline-block pt-1">
-                <Button variant="outline" size="sm">
-                  <Send className="h-3.5 w-3.5 mr-2" strokeWidth={1.75} />
-                  Manage Submission
-                </Button>
-              </Link>
-            </div>
-
             {/* Recent Activity: Previous Completed Day Only */}
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-sm space-y-3">
-              <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
-                Recent Activity
-              </h3>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                  Recent Activity
+                </h3>
+              </div>
 
-              {!lastCompletedDay ? (
-                <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-                  No completed day yet
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold text-[var(--text-primary)]">
-                        Week {lastCompletedDay.week_number} · Day {lastCompletedDay.day_number} completed
-                      </span>
-                      <Badge variant="success">
-                        {lastCompletedSolvedCount} Problem{lastCompletedSolvedCount === 1 ? "" : "s"} solved
-                      </Badge>
+              <div className="p-5">
+                {!lastCompletedDay ? (
+                  <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                    No completed day yet
+                  </p>
+                ) : (
+                  <div className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-[var(--text-primary)]">
+                          Week {lastCompletedDay.week_number} · Day {lastCompletedDay.day_number} completed
+                        </span>
+                        <Badge variant="success">
+                          {lastCompletedSolvedCount} Problem{lastCompletedSolvedCount === 1 ? "" : "s"} solved
+                        </Badge>
+                      </div>
+                      <p className="text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                        {lastCompletedDay.concepts}
+                      </p>
                     </div>
-                    <p className="text-[13px] leading-[1.5] text-[var(--text-secondary)]">
-                      {lastCompletedDay.concepts}
-                    </p>
-                  </div>
 
-                  <Link
-                    href={`/submit?week=${lastCompletedDay.week_number}&day=${lastCompletedDay.day_number}`}
-                    className="inline-block"
-                  >
-                    <Button variant="outline" size="sm">
-                      View <ArrowRight className="ml-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
-                    </Button>
-                  </Link>
-                </div>
-              )}
+                    <Link
+                      href={`/submit?week=${lastCompletedDay.week_number}&day=${lastCompletedDay.day_number}`}
+                      className="inline-block"
+                    >
+                      <Button variant="outline" size="sm">
+                        View <ArrowRight className="ml-1.5 h-3.5 w-3.5" strokeWidth={1.75} />
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

@@ -16,7 +16,6 @@ import {
   Edit2,
   Trash2,
   Plus,
-  RotateCcw,
 } from "lucide-react";
 
 interface DayDetailModalProps {
@@ -41,7 +40,6 @@ export function DayDetailModal({
     addProblem,
     updateProblem,
     deleteProblem,
-    resetDayToDefault,
   } = useSkillTrack();
   const { success, error } = useToast();
 
@@ -66,9 +64,6 @@ export function DayDetailModal({
   const [newProbComplete, setNewProbComplete] = useState("");
   const [newProbError, setNewProbError] = useState("");
 
-  // Reset confirmation
-  const [confirmReset, setConfirmReset] = useState(false);
-
   useEffect(() => {
     setIsEditingConcept(false);
     setConceptError("");
@@ -81,7 +76,6 @@ export function DayDetailModal({
     setNewProbScenario("");
     setNewProbComplete("");
     setNewProbError("");
-    setConfirmReset(false);
   }, [day?.id, isOpen]);
 
   if (!day) return null;
@@ -184,16 +178,6 @@ export function DayDetailModal({
       success("Problem added", title);
     } else {
       error("Failed to add problem");
-    }
-  };
-
-  const handleResetDay = async () => {
-    const ok = await resetDayToDefault(weekNumber, day.day_number);
-    if (ok) {
-      setConfirmReset(false);
-      success("Day reset to default curriculum");
-    } else {
-      error("Failed to reset day");
     }
   };
 
@@ -599,47 +583,6 @@ export function DayDetailModal({
             </div>
           )}
         </div>
-
-        {/* Footer: Reset to default */}
-        {!isReadOnly && (
-          <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-            {confirmReset ? (
-              <div className="flex flex-wrap items-center gap-2 w-full justify-between">
-                <span className="text-[12px] text-[var(--text-secondary)]">
-                  Restore default concept and problems for Day {day.day_number}?
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setConfirmReset(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="destructive"
-                    onClick={handleResetDay}
-                  >
-                    Reset
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setConfirmReset(true)}
-              >
-                <RotateCcw className="h-3.5 w-3.5 mr-1.5" strokeWidth={1.75} />
-                Reset to default
-              </Button>
-            )}
-          </div>
-        )}
       </div>
     </Modal>
   );

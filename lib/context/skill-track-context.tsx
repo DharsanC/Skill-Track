@@ -260,7 +260,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
               setIsProfessor(true);
               setProfile(profData.profile || null);
               setWeeks(profData.weeks || []);
-              setSkills([]);
+              setSkills(profData.skills || []);
               setSubmission(profData.submission || null);
               setShareLink(null);
               setActivities(profData.activities || []);
@@ -270,7 +270,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
               saveCachedSnapshot("professor", {
                 profile: profData.profile || null,
                 weeks: profData.weeks || [],
-                skills: [],
+                skills: profData.skills || [],
                 submission: profData.submission || null,
                 activities: profData.activities || [],
                 activeWeek: pWeek,
@@ -301,7 +301,7 @@ export function SkillTrackProvider({ children, initialData, isReadOnly = false }
               setProfessorBlocked(false);
               setProfile(cachedProf.profile);
               setWeeks(cachedProf.weeks);
-              setSkills([]);
+              setSkills(cachedProf.skills || []);
               setSubmission(cachedProf.submission);
               setActivities(cachedProf.activities);
               setActiveWeek(cachedProf.activeWeek);

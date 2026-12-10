@@ -3,7 +3,8 @@
 import React, { useState, useMemo } from "react";
 import { Header } from "@/components/layout/header";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
-import { Skill, SkillLevel, SkillStatus } from "@/lib/types";
+import { Skill, SkillStatus } from "@/lib/types";
+import { computeSkillStatus } from "@/lib/skill-status";
 import { SkillModal } from "@/components/skills/skill-modal";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -18,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 export default function SkillsPage() {
-  const { skills, addSkill, updateSkill, deleteSkill, isReadOnly } = useSkillTrack();
+  const { skills, weeks, addSkill, updateSkill, deleteSkill, isReadOnly } = useSkillTrack();
   const { success, error } = useToast();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -35,14 +36,15 @@ export default function SkillsPage() {
 
   const filteredSkills = useMemo(() => {
     return skills.filter((s) => {
+      const computedStatus = computeSkillStatus(s, weeks);
       const matchesSearch =
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.notes.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCat = selectedCategory === "All" || s.category === selectedCategory;
-      const matchesStatus = selectedStatus === "All" || s.status === selectedStatus;
+      const matchesStatus = selectedStatus === "All" || computedStatus === selectedStatus;
       return matchesSearch && matchesCat && matchesStatus;
     });
-  }, [skills, searchQuery, selectedCategory, selectedStatus]);
+  }, [skills, weeks, searchQuery, selectedCategory, selectedStatus]);
 
   const handleOpenAdd = () => {
     setEditingSkill(null);
@@ -57,7 +59,6 @@ export default function SkillsPage() {
   const handleSaveSkill = async (skillData: {
     name: string;
     category: string;
-    level: SkillLevel;
     status: SkillStatus;
     notes: string;
   }) => {
@@ -69,7 +70,7 @@ export default function SkillsPage() {
         error("Failed to update skill");
       }
     } else {
-      const ok = await addSkill(skillData);
+      const ok = await addSkill({ ...skillData, level: "Intermediate" });
       if (ok) {
         success("Skill created", skillData.name);
       } else {
@@ -187,7 +188,9 @@ export default function SkillsPage() {
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
-              {filteredSkills.map((skill) => (
+              {filteredSkills.map((skill) => {
+                const computedStatus = computeSkillStatus(skill, weeks);
+                return (
                 <div
                   key={skill.id}
                   className="px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[var(--bg-subtle)]/50 transition-colors"
@@ -209,20 +212,14 @@ export default function SkillsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <span className="text-[12px] font-mono text-[var(--text-secondary)]">
-                      Level: <strong className="font-semibold text-[var(--text-primary)]">{skill.level}</strong>
-                    </span>
-
                     <Badge
                       variant={
-                        skill.status === "Completed"
+                        computedStatus === "Completed"
                           ? "success"
-                          : skill.status === "In Progress"
-                            ? "indigo"
-                            : "secondary"
+                          : "indigo"
                       }
                     >
-                      {skill.status}
+                      {computedStatus}
                     </Badge>
 
                     {!isReadOnly && (
@@ -250,7 +247,8 @@ export default function SkillsPage() {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

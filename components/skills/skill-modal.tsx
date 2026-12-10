@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Skill, SkillLevel, SkillStatus } from "@/lib/types";
+import { Skill, SkillStatus } from "@/lib/types";
 
 interface SkillModalProps {
   isOpen: boolean;
@@ -13,7 +13,6 @@ interface SkillModalProps {
   onSave: (skill: {
     name: string;
     category: string;
-    level: SkillLevel;
     status: SkillStatus;
     notes: string;
   }) => Promise<void>;
@@ -36,20 +35,11 @@ const CATEGORIES = [
   "Other",
 ];
 
-const LEVELS: SkillLevel[] = [
-  "Beginner",
-  "Intermediate",
-  "Proficient",
-  "Advanced",
-  "Mastered",
-];
-
-const STATUSES: SkillStatus[] = ["Not Started", "In Progress", "Completed"];
+const STATUSES: SkillStatus[] = ["In Progress", "Completed"];
 
 export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalProps) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Core Programming");
-  const [level, setLevel] = useState<SkillLevel>("Intermediate");
   const [status, setStatus] = useState<SkillStatus>("In Progress");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,13 +48,11 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
     if (initialData) {
       setName(initialData.name);
       setCategory(initialData.category);
-      setLevel(initialData.level);
-      setStatus(initialData.status);
+      setStatus(initialData.status === "Completed" ? "Completed" : "In Progress");
       setNotes(initialData.notes || "");
     } else {
       setName("");
       setCategory("AI Engineering");
-      setLevel("Intermediate");
       setStatus("In Progress");
       setNotes("");
     }
@@ -78,7 +66,6 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
     await onSave({
       name: name.trim(),
       category,
-      level,
       status,
       notes: notes.trim(),
     });
@@ -109,51 +96,29 @@ export function SkillModal({ isOpen, onClose, onSave, initialData }: SkillModalP
             />
           </div>
 
-          <div className={!initialData ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : ""}>
-            <div>
-              <label htmlFor="skill-category" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
-                Category
-              </label>
-              <select
-                id="skill-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {!initialData && (
-              <div>
-                <label htmlFor="skill-level" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
-                  Proficiency Level
-                </label>
-                <select
-                  id="skill-level"
-                  value={level}
-                  onChange={(e) => setLevel(e.target.value as SkillLevel)}
-                  className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
-                >
-                  {LEVELS.map((l) => (
-                    <option key={l} value={l}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+          <div>
+            <label htmlFor="skill-category" className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
+              Category
+            </label>
+            <select
+              id="skill-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="flex h-10 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-[14px] text-[var(--text-primary)] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/20"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <span className="block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5">
               Learning Status
             </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {STATUSES.map((st) => (
                 <button
                   type="button"

@@ -3,7 +3,6 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Header } from "@/components/layout/header";
-import { StatCard } from "@/components/dashboard/stat-card";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
 import { PlanDay, PlanWeek, WeeklyProject } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
@@ -560,9 +559,6 @@ function SubmitContent() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [anyUnsaved, isReadOnly]);
 
-  const allProjects: WeeklyProject[] = weeks.flatMap((w) => w.projects || []);
-  const completedProjectsCount = allProjects.filter((p) => p.is_completed).length;
-
   const toggleWeekAccordion = (weekNumber: number) => {
     setOpenWeekNum((prev) => (prev === weekNumber ? null : weekNumber));
   };
@@ -580,7 +576,7 @@ function SubmitContent() {
                 {submission?.status === "submitted"
                   ? "Official Submission: Submitted"
                   : submission
-                    ? "Status: Draft in Progress"
+                    ? "Status: In Progress"
                     : "Not Initialized"}
               </Badge>
               {submission?.submitted_at && (
@@ -596,17 +592,6 @@ function SubmitContent() {
               Save drafts as you work, then click Submit Solutions to mark a day Completed.
             </p>
           </div>
-        </section>
-
-        {/* Completed Tasks Overview */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            title="Completed Tasks"
-            value={`${completedProjectsCount}/${allProjects.length || 36}`}
-            subtitle="Weekly synthesis projects"
-            progressValue={allProjects.length ? (completedProjectsCount / allProjects.length) * 100 : 0}
-            icon={CheckCircle2}
-          />
         </section>
 
         {/* Week 1 to Week 12 Accordions (All Closed by Default unless deep-linked) */}

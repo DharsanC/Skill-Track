@@ -1,9 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { RefreshCw, Share, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Download, RefreshCw, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -16,7 +16,7 @@ interface PwaContextType {
   promptInstall: () => Promise<void>;
 }
 
-const IOS_HINT_DISMISSED_KEY = "skill_track_ios_a2hs_dismissed";
+const SESSION_DISMISSED_KEY = "skill_track_install_prompt_dismissed";
 
 const PwaContext = createContext<PwaContextType>({
   canInstall: false,
@@ -39,11 +39,11 @@ function detectIosSafari(): boolean {
 }
 
 export function PwaProvider({ children }: { children: React.ReactNode }) {
-  const { toast } = useToast();
+  const pathname = usePathname();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIosSafari, setIsIosSafari] = useState(false);
-  const [showIosHint, setShowIosHint] = useState(false);
+  const [dismissedForSession, setDismissedForSession] = useState(true);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [showUpdateBanner, setShowUpdateBanner] = useState(false);
 
@@ -54,18 +54,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     setIsInstalled(standalone);
+    setIsIosSafari(detectIosSafari());
 
-    const iosSafari = detectIosSafari();
-    setIsIosSafari(iosSafari);
-
-    if (iosSafari && !standalone) {
-      try {
-        if (!window.localStorage.getItem(IOS_HINT_DISMISSED_KEY)) {
-          setShowIosHint(true);
-        }
-      } catch {
-        // ignore storage errors
-      }
+    try {
+      setDismissedForSession(window.sessionStorage.getItem(SESSION_DISMISSED_KEY) === "1");
+    } catch {
+      setDismissedForSession(false);
     }
 
     const handleBeforeInstall = (e: Event) => {
@@ -76,14 +70,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const handleAppInstalled = () => {
       setDeferredPrompt(null);
       setIsInstalled(true);
-      setShowIosHint(false);
     };
 
     const mediaQuery = window.matchMedia("(display-mode: standalone)");
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
         setIsInstalled(true);
-        setShowIosHint(false);
       }
     };
 
@@ -133,32 +125,26 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const dismissIosHint = useCallback(() => {
-    setShowIosHint(false);
+  const dismissInstallPopup = useCallback(() => {
+    setDismissedForSession(true);
     try {
-      window.localStorage.setItem(IOS_HINT_DISMISSED_KEY, "true");
+      window.sessionStorage.setItem(SESSION_DISMISSED_KEY, "1");
     } catch {
       // ignore
     }
   }, []);
 
   const promptInstall = useCallback(async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === "accepted") {
-        setDeferredPrompt(null);
-      }
-      return;
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    if (choice.outcome === "accepted") {
+      setIsInstalled(true);
+    } else {
+      dismissInstallPopup();
     }
-
-    if (isIosSafari && !isInstalled) {
-      setShowIosHint(true);
-      return;
-    }
-
-    toast("Install is supported in Chrome or Edge on desktop and Android.", { type: "info" });
-  }, [deferredPrompt, isIosSafari, isInstalled, toast]);
+  }, [deferredPrompt, dismissInstallPopup]);
 
   const handleApplyUpdate = () => {
     if (waitingWorker) {
@@ -167,6 +153,13 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       window.location.reload();
     }
   };
+
+  const isLoginPage = pathname === "/login";
+  const showLoginInstallPopup =
+    isLoginPage &&
+    !isInstalled &&
+    !dismissedForSession &&
+    (Boolean(deferredPrompt) || isIosSafari);
 
   return (
     <PwaContext.Provider
@@ -178,32 +171,71 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
 
-      {showIosHint && !isInstalled && (
+      {showLoginInstallPopup && (
         <div
           role="dialog"
-          aria-label="Add Skill Track to Home Screen"
-          className="fixed bottom-20 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 sm:max-w-sm rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-lg"
+          aria-label="Install Skill Track"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-40 sm:max-w-sm rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-lg"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-[13px] font-semibold text-[var(--text-primary)]">
-                Install Skill Track on iOS
-              </p>
-              <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">
-                Tap the <Share className="inline h-3.5 w-3.5 mx-0.5 align-text-bottom" />{" "}
-                <strong className="font-semibold text-[var(--text-primary)]">Share</strong> button in Safari, then choose{" "}
-                <strong className="font-semibold text-[var(--text-primary)]">Add to Home Screen</strong>.
-              </p>
+          {deferredPrompt ? (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-[14px] font-bold text-[var(--text-primary)]">
+                    Install Skill Track
+                  </p>
+                  <p className="text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                    Install the app on your device for quick access and offline support.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissInstallPopup}
+                  aria-label="Close install prompt"
+                  className="h-9 w-9 -mr-1.5 -mt-1.5 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] shrink-0"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={dismissInstallPopup}>
+                  Not now
+                </Button>
+                <Button type="button" size="sm" onClick={promptInstall}>
+                  <Download className="h-3.5 w-3.5 mr-1.5" strokeWidth={2} />
+                  Install
+                </Button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={dismissIosHint}
-              aria-label="Dismiss iOS install instructions"
-              className="h-11 w-11 -mr-2 -mt-2 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] shrink-0"
-            >
-              <X className="h-4 w-4" strokeWidth={1.75} />
-            </button>
-          </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-[14px] font-bold text-[var(--text-primary)]">
+                    Install Skill Track
+                  </p>
+                  <p className="text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                    Tap <Share className="inline h-3.5 w-3.5 mx-0.5 align-text-bottom" />{" "}
+                    <strong className="font-semibold text-[var(--text-primary)]">Share</strong> in Safari, then choose{" "}
+                    <strong className="font-semibold text-[var(--text-primary)]">Add to Home Screen</strong>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissInstallPopup}
+                  aria-label="Close install instructions"
+                  className="h-9 w-9 -mr-1.5 -mt-1.5 flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] shrink-0"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              </div>
+              <div className="flex items-center justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={dismissInstallPopup}>
+                  Not now
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

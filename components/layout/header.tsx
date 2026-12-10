@@ -1,23 +1,24 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useSkillTrack } from "@/lib/context/skill-track-context";
-import { formatTime } from "@/lib/utils";
-import { LogOut, Check, RefreshCw, AlertCircle, Eye, Download } from "lucide-react";
+import { LogOut, Check, RefreshCw, AlertCircle, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Modal } from "@/components/ui/modal";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { usePwa } from "@/components/pwa/pwa-provider";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
 export function Header({ title, isReadOnly = false }: { title: string; isReadOnly?: boolean }) {
-  const { lastUpdated, saveStatus, profile, isProfessor, prepareLogout } = useSkillTrack();
-  const { canInstall, promptInstall } = usePwa();
+  const { saveStatus, profile, isProfessor, prepareLogout } = useSkillTrack();
   const router = useRouter();
   const supabase = createClient();
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleSignOut = async () => {
+    setLoggingOut(true);
     try {
       await prepareLogout();
       if (isProfessor) {
@@ -27,13 +28,17 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
       }
     } catch (e) {
       console.error(e);
+    } finally {
+      setLoggingOut(false);
+      setConfirmLogoutOpen(false);
     }
     router.refresh();
     router.push("/login");
   };
 
   return (
-    <header className="h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-md px-4 sm:px-8 lg:px-10 flex items-center justify-between sticky top-0 z-30">
+    <>
+      <header className="h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-md px-4 sm:px-8 lg:px-10 flex items-center justify-between sticky top-0 z-30">
       <div className="min-w-0 pr-4 flex items-center gap-3">
         <span className="text-[14px] font-semibold tracking-tight text-[var(--text-primary)] truncate block">
           {title}
@@ -47,8 +52,8 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
-        {/* Save Status / Last Updated indicator */}
-        {!isProfessor && (
+        {/* Save Status indicator */}
+        {!isProfessor && saveStatus !== "idle" && (
           <div className="hidden sm:flex items-center text-[12px] leading-none">
             {saveStatus === "saving" && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] font-medium">
@@ -65,28 +70,7 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
                 <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} /> Error saving
               </span>
             )}
-            {saveStatus === "idle" && profile && (
-              <span
-                className="font-mono tabular-nums text-[var(--text-muted)]"
-                title={`Last updated: ${lastUpdated}`}
-              >
-                Synced {formatTime(lastUpdated)}
-              </span>
-            )}
           </div>
-        )}
-
-        {canInstall && (
-          <Button
-            type="button"
-            variant="subtle"
-            size="sm"
-            onClick={promptInstall}
-            aria-label="Install App"
-          >
-            <Download className="h-3.5 w-3.5 sm:mr-1.5" strokeWidth={2} />
-            <span className="hidden sm:inline">Install App</span>
-          </Button>
         )}
 
         <ThemeToggle />
@@ -97,7 +81,7 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
             <Button
               variant="outline"
               size="sm"
-              onClick={handleSignOut}
+              onClick={() => setConfirmLogoutOpen(true)}
               title="Sign Out"
               aria-label="Sign Out"
             >
@@ -119,7 +103,7 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={handleSignOut}
+                onClick={() => setConfirmLogoutOpen(true)}
                 title="Sign Out"
                 aria-label="Sign Out"
               >
@@ -129,6 +113,36 @@ export function Header({ title, isReadOnly = false }: { title: string; isReadOnl
           )
         )}
       </div>
-    </header>
+      </header>
+
+      <Modal
+        isOpen={confirmLogoutOpen}
+        onClose={() => !loggingOut && setConfirmLogoutOpen(false)}
+        title="Log out?"
+        description="Are you sure you want to log out?"
+        className="max-w-sm"
+      >
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loggingOut}
+            onClick={() => setConfirmLogoutOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            isLoading={loggingOut}
+            onClick={handleSignOut}
+          >
+            Log out
+          </Button>
+        </div>
+      </Modal>
+    </>
   );
 }
